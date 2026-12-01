@@ -15,7 +15,7 @@
   <h2>Top carpool rides</h2>
   <div class="routes">
     <% routes.forEach(r => { %>
-      <a class="route" href="/search?from=<%= r.from %>&to=<%= r.to %>">
+      <a class="route" href="/search?fromState=<%= encodeURIComponent(r.fromState||'') %>&fromDistrict=<%= encodeURIComponent(r.fromDistrict||'') %>&toState=<%= encodeURIComponent(r.toState||'') %>&toDistrict=<%= encodeURIComponent(r.toDistrict||'') %>">
         <span><%= r.from %> <i>→</i> <%= r.to %></span><b>₹<%= r.price %></b>
       </a>
     <% }) %>
@@ -26,10 +26,15 @@
   <div>
     <h2>Never miss a carpool!</h2>
     <p>Drivers often publish rides just 3 days before departure. Set an alert and get an email as soon as a new ride is published.</p>
+    <% if (alertError) { %><p class="err" role="alert"><%= alertError %></p><% } %>
     <form class="alert" action="/alerts" method="post">
-      <input name="from" list="cities" placeholder="From" required>
-      <input name="to" list="cities" placeholder="To" required>
-      <input type="email" name="email" placeholder="Email" required>
+      <label>From district
+      <select name="from" required><option value="">From district</option><% districts.forEach(d=>{ const value=d.name+', '+d.state; %><option value="<%= value %>" <%= alertValue&&alertValue.from===value?'selected':'' %>><%= d.name %> — <%= d.state %></option><% }) %></select>
+      </label><label>To district
+      <select name="to" required><option value="">To district</option><% districts.forEach(d=>{ const value=d.name+', '+d.state; %><option value="<%= value %>" <%= alertValue&&alertValue.to===value?'selected':'' %>><%= d.name %> — <%= d.state %></option><% }) %></select>
+      </label><label>Email
+      <input type="email" name="email" placeholder="Email" required value="<%= alertValue&&alertValue.email||'' %>">
+      </label>
       <button class="btn">Create alert</button>
     </form>
   </div>
@@ -42,7 +47,7 @@
 
 <section class="quote wrap">
   <blockquote>“Carpooling is great: I pay a little to get there on time, in comfort and in AC. And it helps the driver when they're travelling alone.”</blockquote>
-  <cite>Amit, from Pune</cite>
+  <cite>Amit, from Ahmedabad</cite>
 </section>
 
 <section class="wrap" id="help">

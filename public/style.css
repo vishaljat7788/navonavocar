@@ -50,9 +50,7 @@ section.wrap{padding-block:34px}
 .hero p{max-width:46ch;color:#cdd0ee;margin:0 0 26px}
 .searchbar{display:grid;grid-template-columns:1fr 1fr;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:var(--r);padding:6px;box-shadow:0 16px 36px -20px rgba(0,0,0,.45)}
 .searchbar label{display:flex;flex-direction:column;font-size:.78rem;color:var(--mute);padding:8px 12px;min-width:0;border-bottom:1px solid var(--line)}
-.searchbar label.wide{grid-column:1/-1}
-.searchbar label:nth-of-type(3){border-right:1px solid var(--line)}
-.searchbar label:nth-of-type(3),.searchbar label:nth-of-type(4){border-bottom:0}
+.searchbar label.wide{grid-column:auto}
 .searchbar input,.searchbar select{border:0;font-size:16px;color:var(--ink);background:transparent;padding:3px 0;outline:0;width:100%;min-width:0;min-height:28px}
 .searchbar .btn{grid-column:1/-1;margin:6px 2px 2px;border-radius:10px;min-height:50px}
 .trio{display:grid;gap:18px;max-width:1100px;margin:0 auto;padding:34px var(--pad) 6px}
@@ -67,7 +65,8 @@ section.wrap{padding-block:34px}
 .panel{background:var(--ink);color:#fff;padding:24px;border-radius:var(--r)}
 .panel p{color:#cdd0ee}
 .alert{display:grid;gap:10px}
-.alert input,.form input,.form textarea,.form select,.book select{border:1.5px solid var(--line);border-radius:10px;padding:11px 12px;width:100%;background:#fff;font-size:16px;min-height:46px}
+.alert label{display:block;color:var(--mute);font-size:.85rem}
+.alert input,.alert select,.form input,.form textarea,.form select,.book select{border:1.5px solid var(--line);border-radius:10px;padding:11px 12px;width:100%;background:#fff;font-size:16px;min-height:46px}
 .quote{text-align:center}
 blockquote{font-family:'Sora',system-ui,sans-serif;font-size:clamp(1.1rem,4vw,1.35rem);margin:0 auto 10px;max-width:34ch}
 cite{color:var(--mute);font-style:normal}
@@ -119,6 +118,8 @@ a.ride:hover{border-color:var(--ink)}
 .form label.chk input{width:22px;height:22px;min-height:0;margin:0}
 .err{background:#f8dcdc;color:var(--bad);padding:12px 14px;border-radius:10px;margin:0 0 16px}
 .field-error{display:block;color:#c62828;font-size:.82rem;font-weight:600;margin-top:5px}
+.invalid,.form input.invalid,.form select.invalid,.form textarea.invalid,.alert input.invalid,.alert select.invalid,.book select.invalid{border-color:#c62828!important;box-shadow:0 0 0 2px rgba(198,40,40,.14)}
+.searchbar .invalid{outline:2px solid #c62828;outline-offset:1px;border-radius:3px}
 .hint{display:block;color:var(--mute);font-size:.8rem;margin-top:5px}
 .logout-link{display:inline-flex;align-items:center;gap:8px}
 .nav-avatar{width:32px;height:32px;border-radius:50%;object-fit:cover;border:2px solid var(--line)}
@@ -168,9 +169,9 @@ a.ride:hover{border-color:var(--ink)}
  nav a.btn{margin:0;padding:6px 16px}
  .hero{padding:64px 0 0}
  .hero p{margin-bottom:34px}
- .searchbar{grid-template-columns:1.25fr 1.25fr 1fr 1fr auto;padding:8px;max-width:1000px}
+ .searchbar{grid-template-columns:repeat(4,minmax(0,1.2fr)) repeat(2,minmax(0,.8fr)) auto;padding:8px;max-width:1200px}
  .searchbar label,.searchbar label.wide{grid-column:auto;padding:6px 14px;border-bottom:0;border-right:1px solid var(--line)}
- .searchbar label:nth-of-type(4){border-right:0}
+ .searchbar label:nth-of-type(6){border-right:0}
  .searchbar .btn{grid-column:auto;margin:6px;min-height:46px}
  .hero .searchbar{transform:translateY(50%)}
  .hero+.trio{padding-top:104px}

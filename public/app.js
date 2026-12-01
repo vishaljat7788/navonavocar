@@ -18,6 +18,84 @@
     });
   });
 
+  document.querySelectorAll('[data-state-select]').forEach(function (stateSelect) {
+    var key = stateSelect.getAttribute('data-state-select');
+    var districtSelect = document.querySelector('[data-district-select="' + key + '"]');
+    if (!districtSelect) return;
+    function filterDistricts() {
+      var state = stateSelect.value;
+      Array.prototype.forEach.call(districtSelect.options, function (option, index) {
+        if (index === 0) return;
+        var visible = !state || option.getAttribute('data-state') === state;
+        option.hidden = !visible;
+        option.disabled = !visible;
+      });
+      var selected = districtSelect.options[districtSelect.selectedIndex];
+      if (selected && selected.disabled) districtSelect.value = '';
+    }
+    stateSelect.addEventListener('change', filterDistricts);
+    filterDistricts();
+  });
+
+  document.querySelectorAll('form').forEach(function (form) {
+    if (form.hasAttribute('data-register-form')) return;
+    form.noValidate = true;
+    function fieldError(field, message) {
+      var host = field.closest('label') || field.parentElement || form;
+      var error = Array.prototype.find.call(host.children, function (child) { return child.hasAttribute('data-client-error'); });
+      if (!error) {
+        error = document.createElement('small');
+        error.className = 'field-error';
+        error.setAttribute('data-client-error', '');
+        error.setAttribute('role', 'alert');
+        host.appendChild(error);
+      }
+      error.textContent = message;
+      field.classList.add('invalid');
+      field.setAttribute('aria-invalid', 'true');
+    }
+    function clearFieldError(field) {
+      field.classList.remove('invalid');
+      field.removeAttribute('aria-invalid');
+      var host = field.closest('label') || field.parentElement || form;
+      var error = Array.prototype.find.call(host.children, function (child) { return child.hasAttribute('data-client-error'); });
+      if (error) error.remove();
+    }
+    function validationMessage(field) {
+      var validity = field.validity;
+      if (validity.valueMissing) return 'This field is required.';
+      if (validity.typeMismatch) return field.type === 'email' ? 'Enter a valid email address.' : 'Enter a valid value.';
+      if (validity.patternMismatch) return field.name === 'phone' ? 'Enter exactly 10 digits.' : 'Use the required format.';
+      if (validity.tooShort) return 'Enter at least ' + field.minLength + ' characters.';
+      if (validity.rangeUnderflow) return 'Choose a value on or after ' + (field.min || 'the minimum') + '.';
+      if (validity.rangeOverflow) return 'Choose a value no greater than ' + (field.max || 'the maximum') + '.';
+      return 'Please check this field.';
+    }
+    form.addEventListener('submit', function (event) {
+      var fields = Array.prototype.slice.call(form.querySelectorAll('input:not([type="hidden"]),select,textarea'))
+        .filter(function (field) { return !field.disabled && field.type !== 'button' && field.type !== 'submit'; });
+      var firstInvalid = null;
+      fields.forEach(function (field) {
+        clearFieldError(field);
+        if (!field.checkValidity()) {
+          fieldError(field, validationMessage(field));
+          if (!firstInvalid) firstInvalid = field;
+        }
+      });
+      if (firstInvalid) {
+        event.preventDefault();
+        form.dataset.validationAttempted = 'true';
+        firstInvalid.focus();
+      }
+    });
+    form.addEventListener('input', function (event) {
+      if (event.target.matches('input,select,textarea')) clearFieldError(event.target);
+    });
+    form.addEventListener('change', function (event) {
+      if (event.target.matches('input,select,textarea')) clearFieldError(event.target);
+    });
+  });
+
   var signup = document.querySelector('[data-register-form]');
   if (signup) {
     var phone = signup.querySelector('[name="phone"]');
@@ -43,6 +121,11 @@
       nameError.textContent = name.value.trim() ? '' : 'Please enter your full name.';
       emailError.textContent = email.value.trim() && email.validity.typeMismatch ? 'Please enter a valid email address.'
         : !email.value.trim() ? 'Please enter your email address.' : '';
+      phone.classList.toggle('invalid', !!phoneError.textContent);
+      password.classList.toggle('invalid', !!passwordError.textContent);
+      photo.classList.toggle('invalid', !!photoError.textContent);
+      name.classList.toggle('invalid', !!nameError.textContent);
+      email.classList.toggle('invalid', !!emailError.textContent);
       if (phoneError.textContent || passwordError.textContent || photoError.textContent || nameError.textContent || emailError.textContent) {
         return;
       }
@@ -51,8 +134,10 @@
       reader.onerror = function () { photoError.textContent = 'Could not read this photo. Please choose it again.'; };
       reader.readAsDataURL(file);
     });
-    phone.addEventListener('input', function () { phoneError.textContent = ''; });
-    password.addEventListener('input', function () { passwordError.textContent = ''; });
-    photo.addEventListener('change', function () { photoError.textContent = ''; });
+    phone.addEventListener('input', function () { phoneError.textContent = ''; phone.classList.remove('invalid'); });
+    password.addEventListener('input', function () { passwordError.textContent = ''; password.classList.remove('invalid'); });
+    photo.addEventListener('change', function () { photoError.textContent = ''; photo.classList.remove('invalid'); });
+    signup.querySelector('[name="name"]').addEventListener('input', function () { nameError.textContent = ''; this.classList.remove('invalid'); });
+    signup.querySelector('[name="email"]').addEventListener('input', function () { emailError.textContent = ''; this.classList.remove('invalid'); });
   }
 })();

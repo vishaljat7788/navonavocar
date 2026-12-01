@@ -1,51 +1,115 @@
 const express = require('express');
+require('dotenv').config();
 const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
+const { MongoClient } = require('mongodb');
+const LOCATION_DATA = require('./data/locations.json');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
-// Vercel's deployment filesystem is read-only. /tmp is writable, though it is
-// ephemeral; use a persistent database before relying on accounts in production.
-const DB_FILE = process.env.VERCEL
-  ? path.join('/tmp', 'navonavocar-db.json')
-  : path.join(__dirname, 'data', 'db.json');
+const DB_FILE = path.join(__dirname, 'data', 'db.json');
 const UPLOAD_DIR = process.env.VERCEL
   ? path.join('/tmp', 'navonavocar-uploads')
   : path.join(__dirname, 'public', 'uploads');
 const SERVICE_FEE = 0.1;
+let mongoClient;
+let mongoDb;
 
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
 app.use(express.urlencoded({ extended: false, limit: '4mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
-const CITIES = ['Ahmedabad','Surat','Vadodara','Rajkot','Gandhinagar','Mumbai','Pune','Nashik','Delhi','Gurgaon','Noida','Jaipur','Chandigarh','Meerut','Ghaziabad','Rohtak','Bengaluru','Hyderabad','Chennai','Lucknow','Indore','Bhopal','Udaipur','Kolkata'];
+const COLLECTIONS = ['users', 'rides', 'bookings', 'alerts', 'states', 'districts'];
 
-/* ---------- tiny JSON database ---------- */
+/* ---------- MongoDB-backed application state ---------- */
 function seed() {
   const d = new Date(); const day = n => { const x = new Date(d); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); };
+  const districtByName = new Map(LOCATION_DATA.districts.map(d => [d.name, d]));
   const db = { users: [{ id: 'u1', name: 'Amit Patel', email: 'demo@navonavocar.in', pass: hash('demo1234'), phone: '9000000001' }],
     rides: [
-      ['Ahmedabad','Surat','07:30',420,3,0],['Ahmedabad','Vadodara','09:00',180,2,0],['Mumbai','Pune','06:45',350,3,1],
-      ['Gurgaon','Jaipur','08:15',450,2,1],['Delhi','Chandigarh','05:30',500,3,2],['Pune','Nashik','10:00',300,2,2],
-      ['Meerut','Ghaziabad','17:00',120,3,0],['Bengaluru','Hyderabad','21:00',900,3,3]
-    ].map((r, i) => ({ id: 'r' + (i + 1), driverId: 'u1', from: r[0], to: r[1], date: day(r[5]), time: r[2], price: r[3], seats: r[4], car: 'Maruti Swift (White)', note: 'AC on. One bag per seat.', instant: i % 2 === 0 })),
-    bookings: [], alerts: [] };
-  save(db); return db;
+      ['Ahmedabad','Surat','07:30',420,3,0],['Ahmedabad','Vadodara','09:00',180,2,0],['Bhopal','Indore','06:45',350,3,1],
+      ['Jaipur','Udaipur','08:15',450,2,1],['Ahmedabad','Rajkot','05:30',500,3,2],['Indore','Bhopal','10:00',300,2,2],
+      ['Surat','Vadodara','17:00',120,3,0],['Jodhpur','Jaipur','21:00',900,3,3]
+    ].map((r, i) => {
+      const fromLocation = districtByName.get(r[0]); const toLocation = districtByName.get(r[1]);
+      return { id: 'r' + (i + 1), driverId: 'u1', from: `${r[0]}, ${fromLocation.state}`, to: `${r[1]}, ${toLocation.state}`,
+        fromState: fromLocation.state, fromDistrict: r[0], toState: toLocation.state, toDistrict: r[1],
+        date: day(r[5]), time: r[2], price: r[3], seats: r[4], car: 'Maruti Swift (White)', note: 'AC on. One bag per seat.', instant: i % 2 === 0 };
+    }),
+    bookings: [], alerts: [], states: LOCATION_DATA.states, districts: LOCATION_DATA.districts };
+  return db;
 }
-function load() { try { return JSON.parse(fs.readFileSync(DB_FILE, 'utf8')); } catch { return seed(); } }
-function save(db) { fs.mkdirSync(path.dirname(DB_FILE), { recursive: true }); fs.writeFileSync(DB_FILE, JSON.stringify(db, null, 2)); }
+function loadLegacy() {
+  try { return JSON.parse(fs.readFileSync(DB_FILE, 'utf8')); } catch { return seed(); }
+}
+async function getStateCollection() {
+  if (!process.env.MONGODB_URI) throw new Error('MONGODB_URI is missing. Add it to the .env file.');
+  if (!mongoClient) {
+    const client = new MongoClient(process.env.MONGODB_URI);
+    await client.connect();
+    const dbName = new URL(process.env.MONGODB_URI).pathname.slice(1).split('?')[0] || 'navonavocar';
+    mongoDb = client.db(decodeURIComponent(dbName));
+    mongoClient = client;
+    await mongoDb.collection('users').createIndex({ email: 1 }, { unique: true });
+  }
+  return mongoDb;
+}
+async function load() {
+  const db = await getStateCollection();
+  const counts = await Promise.all(COLLECTIONS.map(name => db.collection(name).countDocuments()));
+  if (counts.some(count => count === 0)) {
+    const legacy = await db.collection('app_state').findOne({ _id: 'main' });
+    const initial = { ...(legacy?.data || loadLegacy()), states: LOCATION_DATA.states, districts: LOCATION_DATA.districts };
+    await Promise.all(COLLECTIONS.map((name, index) => {
+      if (counts[index] !== 0 || !initial[name]?.length) return Promise.resolve();
+      return db.collection(name).bulkWrite(initial[name].map(record => ({
+        replaceOne: { filter: { id: record.id }, replacement: record, upsert: true }
+      })), { ordered: false });
+    }));
+  }
+  const entries = await Promise.all(COLLECTIONS.map(async name => [name, await db.collection(name).find({}, { projection: { _id: 0 } }).toArray()]));
+  const state = Object.fromEntries(entries);
+  // The first request imports legacy records from app_state or the local JSON
+  // seed into any new collection that is still empty.
+  if (!state.users.length && !state.rides.length && !state.bookings.length && !state.alerts.length) return seed();
+  const locationsByName = new Map(state.districts.map(d => [d.name.toLowerCase(), d]));
+  let migratedRideLocations = false;
+  state.rides.forEach(ride => {
+    if (!ride.fromDistrict) {
+      const location = locationsByName.get(String(ride.from || '').split(',')[0].trim().toLowerCase());
+      if (location) { ride.fromDistrict = location.name; ride.fromState = location.state; ride.from = `${location.name}, ${location.state}`; migratedRideLocations = true; }
+    }
+    if (!ride.toDistrict) {
+      const location = locationsByName.get(String(ride.to || '').split(',')[0].trim().toLowerCase());
+      if (location) { ride.toDistrict = location.name; ride.toState = location.state; ride.to = `${location.name}, ${location.state}`; migratedRideLocations = true; }
+    }
+  });
+  if (migratedRideLocations) await save(state);
+  return state;
+}
+async function save(db) {
+  const mongo = await getStateCollection();
+  await Promise.all(COLLECTIONS.map(name => {
+    const records = db[name] || [];
+    if (!records.length) return Promise.resolve();
+    return mongo.collection(name).bulkWrite(records.map(record => ({
+      replaceOne: { filter: { id: record.id }, replacement: record, upsert: true }
+    })), { ordered: false });
+  }));
+}
 const uid = p => p + crypto.randomBytes(5).toString('hex');
 
 /* ---------- auth (scrypt + cookie sessions) ---------- */
 function hash(pw) { const s = crypto.randomBytes(8).toString('hex'); return s + ':' + crypto.scryptSync(pw, s, 32).toString('hex'); }
 function verify(pw, h) { const [s, k] = h.split(':'); return crypto.timingSafeEqual(Buffer.from(k, 'hex'), crypto.scryptSync(pw, s, 32)); }
-app.use((req, res, next) => {
+app.use(async (req, res, next) => {
   const c = Object.fromEntries((req.headers.cookie || '').split(';').filter(Boolean).map(x => {
     const i = x.indexOf('='); return i < 0 ? [x.trim(), ''] : [x.slice(0, i).trim(), decodeURIComponent(x.slice(i + 1).trim())];
   }));
-  req.db = load();
+  try { req.db = await load(); }
+  catch (err) { console.error('MongoDB connection failed:', err.message); return res.status(503).render('message', { title: 'Database unavailable', text: 'The database is not connected yet. Check the MongoDB connection settings and try again.' }); }
   // Keep the session in a signed, HttpOnly cookie. An in-memory session map
   // loses every login between Vercel serverless invocations.
   const [sessionUserId, sessionSignature] = (c.sid || '').split('.');
@@ -55,12 +119,14 @@ app.use((req, res, next) => {
   const expected = Buffer.from(expectedSignature || '');
   req.user = sessionUser && supplied.length === expected.length && expected.length > 0 &&
     crypto.timingSafeEqual(supplied, expected) ? sessionUser : null;
-  res.locals.user = req.user; res.locals.cities = CITIES; res.locals.today = new Date().toISOString().slice(0, 10);
-  res.locals.fee = SERVICE_FEE; res.locals.v = {}; res.locals.q = {}; res.locals.error = null; res.locals.path = req.path;
+  res.locals.user = req.user; res.locals.states = req.db.states; res.locals.districts = req.db.districts; res.locals.today = new Date().toISOString().slice(0, 10);
+  res.locals.fee = SERVICE_FEE; res.locals.v = {}; res.locals.q = {}; res.locals.error = null; res.locals.alertError = null; res.locals.alertValue = null; res.locals.path = req.path;
   next();
 });
 const need = (req, res, next) => req.user ? next() : res.redirect('/login?next=' + encodeURIComponent(req.originalUrl));
 const withSeatsLeft = (db, r) => ({ ...r, left: r.seats - db.bookings.filter(b => b.rideId === r.id && b.status === 'confirmed').reduce((a, b) => a + b.seats, 0), driver: db.users.find(u => u.id === r.driverId) });
+const validRideLocations = (db, r) => db.districts.some(d => d.name === r.fromDistrict && d.state === r.fromState) && db.districts.some(d => d.name === r.toDistrict && d.state === r.toState);
+const getHomeRoutes = db => [...new Map(db.rides.filter(r => validRideLocations(db, r)).map(r => [r.from + r.to, r])).values()].slice(0, 6);
 
 /* ---------- pages ---------- */
 app.get('/uploads/:filename', (req, res, next) => {
@@ -69,17 +135,26 @@ app.get('/uploads/:filename', (req, res, next) => {
 });
 
 app.get('/', (req, res) => {
-  const routes = [...new Map(req.db.rides.map(r => [r.from + r.to, r])).values()].slice(0, 6);
-  res.render('home', { routes });
+  const routes = getHomeRoutes(req.db);
+  res.render('home', { routes, states: req.db.states, districts: req.db.districts });
 });
 
 app.get('/search', (req, res) => {
-  const { from = '', to = '', date = '', seats = 1 } = req.query;
+  const { from = '', to = '', fromState = '', fromDistrict = '', toState = '', toDistrict = '', date = '', seats = 1 } = req.query;
   const has = (a, b) => !b || a.toLowerCase().includes(b.trim().toLowerCase());
-  const rides = req.db.rides.map(r => withSeatsLeft(req.db, r))
-    .filter(r => has(r.from, from) && has(r.to, to) && (!date || r.date === date) && r.left >= Number(seats) && r.date >= res.locals.today)
+  const validState = state => !state || req.db.states.some(s => s.name === state);
+  const validDistrict = (state, district) => !district || req.db.districts.some(d => d.name === district && (!state || d.state === state));
+  const passengerCount = Number(seats);
+  const validationError = !validState(fromState) || !validState(toState) || !validDistrict(fromState, fromDistrict) || !validDistrict(toState, toDistrict)
+    ? 'Please choose a district that belongs to the selected state.'
+    : !Number.isInteger(passengerCount) || passengerCount < 1 || passengerCount > 6 ? 'Choose between 1 and 6 passengers.'
+    : date && (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < res.locals.today) ? 'Choose today or a future departure date.' : null;
+  const rides = (validationError ? [] : req.db.rides).map(r => withSeatsLeft(req.db, r))
+    .filter(r => validRideLocations(req.db, r) && (!fromState || r.fromState === fromState) && (!fromDistrict || r.fromDistrict === fromDistrict) &&
+      (!toState || r.toState === toState) && (!toDistrict || r.toDistrict === toDistrict) &&
+      has(r.from, from) && has(r.to, to) && (!date || r.date === date) && r.left >= Number(seats) && r.date >= res.locals.today)
     .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
-  res.render('search', { rides, q: { from, to, date, seats } });
+  res.render('search', { rides, states: req.db.states, districts: req.db.districts, validationError, q: { from, to, fromState, fromDistrict, toState, toDistrict, date, seats } });
 });
 
 app.get('/ride/:id', (req, res) => {
@@ -87,36 +162,48 @@ app.get('/ride/:id', (req, res) => {
   res.render('ride', { ride: withSeatsLeft(req.db, r), error: req.query.error || null });
 });
 
-app.post('/ride/:id/book', need, (req, res) => {
+app.post('/ride/:id/book', need, async (req, res) => {
   const r = req.db.rides.find(x => x.id === req.params.id); if (!r) return res.redirect('/');
-  const n = Math.max(1, Number(req.body.seats) || 1); const left = withSeatsLeft(req.db, r).left;
+  const n = Number(req.body.seats); const left = withSeatsLeft(req.db, r).left;
   if (r.driverId === req.user.id) return res.redirect(`/ride/${r.id}?error=You can't book your own ride`);
+  if (!Number.isInteger(n) || n < 1) return res.redirect(`/ride/${r.id}?error=Choose a valid number of seats`);
   if (n > left) return res.redirect(`/ride/${r.id}?error=Only ${left} seat(s) left`);
   const total = Math.round(r.price * n * (1 + SERVICE_FEE));
   req.db.bookings.push({ id: uid('b'), rideId: r.id, userId: req.user.id, seats: n, total, status: r.instant ? 'confirmed' : 'pending', createdAt: Date.now() });
-  save(req.db); res.redirect('/my-rides');
+  await save(req.db); res.redirect('/my-rides');
 });
 
-app.post('/booking/:id/cancel', need, (req, res) => {
+app.post('/booking/:id/cancel', need, async (req, res) => {
   const b = req.db.bookings.find(x => x.id === req.params.id && x.userId === req.user.id);
-  if (b) { b.status = 'cancelled'; save(req.db); } res.redirect('/my-rides');
+  if (b) { b.status = 'cancelled'; await save(req.db); } res.redirect('/my-rides');
 });
 
-app.post('/booking/:id/:action(accept|decline)', need, (req, res) => {
+app.post('/booking/:id/:action(accept|decline)', need, async (req, res) => {
   const b = req.db.bookings.find(x => x.id === req.params.id); const r = b && req.db.rides.find(x => x.id === b.rideId);
-  if (b && r && r.driverId === req.user.id) { b.status = req.params.action === 'accept' ? 'confirmed' : 'declined'; save(req.db); } res.redirect('/my-rides');
+  if (b && r && r.driverId === req.user.id) { b.status = req.params.action === 'accept' ? 'confirmed' : 'declined'; await save(req.db); } res.redirect('/my-rides');
 });
 
-app.get('/offer', need, (req, res) => res.render('offer'));
-app.post('/offer', need, (req, res) => {
-  const { from, to, date, time, price, seats, car, note, instant } = req.body;
-  if (!from || !to || from.trim().toLowerCase() === to.trim().toLowerCase() || !date || !time || !(Number(price) > 0))
-    return res.render('offer', { error: 'Please fill in all fields correctly. Departure and destination must be different.', q: req.body });
-  const ride = { id: uid('r'), driverId: req.user.id, from: from.trim(), to: to.trim(), date, time, price: Number(price), seats: Math.min(8, Math.max(1, Number(seats) || 1)), car: car || '', note: note || '', instant: !!instant };
+app.get('/offer', need, (req, res) => res.render('offer', { states: req.db.states, districts: req.db.districts, today: res.locals.today }));
+app.post('/offer', need, async (req, res) => {
+  const { fromState, fromDistrict, toState, toDistrict, date, time, price, seats, car, note, instant } = req.body;
+  const fromLocation = req.db.districts.find(d => d.name === fromDistrict && d.state === fromState);
+  const toLocation = req.db.districts.find(d => d.name === toDistrict && d.state === toState);
+  const seatCount = Number(seats);
+  const offerError = !fromLocation || !toLocation ? 'Choose a valid state and district for both locations.'
+    : fromLocation.id === toLocation.id ? 'Departure and destination must be different.'
+    : !/^\d{4}-\d{2}-\d{2}$/.test(date || '') || date < res.locals.today ? 'Choose today or a future departure date.'
+    : !/^([01]\d|2[0-3]):[0-5]\d$/.test(time || '') ? 'Choose a valid departure time.'
+    : !Number.isFinite(Number(price)) || Number(price) <= 0 ? 'Price must be greater than zero.'
+    : !Number.isInteger(seatCount) || seatCount < 1 || seatCount > 8 ? 'Choose between 1 and 8 empty seats.'
+    : (car || '').length > 100 || (note || '').length > 1000 ? 'Car details must be under 100 characters and the message under 1000 characters.' : null;
+  if (offerError)
+    return res.status(400).render('offer', { states: req.db.states, districts: req.db.districts, today: res.locals.today, error: offerError, q: req.body });
+  const ride = { id: uid('r'), driverId: req.user.id, from: `${fromLocation.name}, ${fromLocation.state}`, to: `${toLocation.name}, ${toLocation.state}`,
+    fromState, fromDistrict, toState, toDistrict, date, time, price: Number(price), seats: seatCount, car: car || '', note: note || '', instant: !!instant };
   req.db.rides.push(ride);
   req.db.alerts.filter(a => a.from.toLowerCase() === ride.from.toLowerCase() && a.to.toLowerCase() === ride.to.toLowerCase())
     .forEach(a => console.log(`[ALERT] ${a.email}: new ride ${ride.from} -> ${ride.to}`));
-  save(req.db); res.redirect('/ride/' + ride.id);
+  await save(req.db); res.redirect('/ride/' + ride.id);
 });
 
 app.get('/my-rides', need, (req, res) => {
@@ -127,14 +214,19 @@ app.get('/my-rides', need, (req, res) => {
   res.render('my-rides', { booked, offered });
 });
 
-app.post('/alerts', (req, res) => {
+app.post('/alerts', async (req, res) => {
   const { from, to, email } = req.body;
-  if (from && to && /\S+@\S+\.\S+/.test(email || '')) { req.db.alerts.push({ id: uid('a'), from, to, email }); save(req.db); }
+  const validRoute = location => req.db.districts.some(d => `${d.name}, ${d.state}` === location);
+  const alertError = !validRoute(from) || !validRoute(to) ? 'Choose a district from the list for both locations.'
+    : from === to ? 'Choose different departure and destination districts.'
+    : !/^\S+@\S+\.\S+$/.test(email || '') ? 'Enter a valid email address.' : null;
+  if (alertError) return res.status(400).render('home', { routes: getHomeRoutes(req.db), states: req.db.states, districts: req.db.districts, alertError, alertValue: req.body });
+  req.db.alerts.push({ id: uid('a'), from, to, email: email.trim().toLowerCase() }); await save(req.db);
   res.render('message', { title: 'Alert created', text: `We'll email ${email} as soon as a new ride is published for ${from} → ${to}.` });
 });
 
 app.get('/register', (req, res) => res.render('auth', { mode: 'register', next: req.query.next || '/' }));
-app.post('/register', (req, res) => {
+app.post('/register', async (req, res) => {
   const { name, email, phone, password, photoData } = req.body; const next = req.body.next || '/';
   const emailAddress = (email || '').trim().toLowerCase();
   const passwordValid = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9\s]).{8,}$/.test(password || '');
@@ -167,7 +259,7 @@ app.post('/register', (req, res) => {
   }
   if (bad) return res.render('auth', { mode: 'register', next, error: bad, v: { name, email, phone } });
   const u = { id: uid('u'), name: name.trim(), email: emailAddress, phone, photo, pass: hash(password) };
-  req.db.users.push(u); save(req.db); login(res, u); res.redirect(next);
+  req.db.users.push(u); await save(req.db); login(res, u); res.redirect(next);
 });
 app.get('/login', (req, res) => res.render('auth', { mode: 'login', next: req.query.next || '/' }));
 app.post('/login', (req, res) => {

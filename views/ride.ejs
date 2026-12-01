@@ -14,7 +14,7 @@
       <p class="muted"><%= ride.left %> seat<%= ride.left>1?'s':'' %> available</p>
       <% if (error) { %><p class="err"><%= error %></p><% } %>
       <% if (ride.left > 0) { %>
-        <label>Seats<select name="seats"><% for (let i=1;i<=ride.left;i++){ %><option><%= i %></option><% } %></select></label>
+        <label>Seats<select name="seats" required><% for (let i=1;i<=ride.left;i++){ %><option value="<%= i %>"><%= i %></option><% } %></select></label>
         <p class="muted">A <%= fee*100 %>% service fee is added at checkout.</p>
         <button class="btn block"><%= ride.instant ? 'Book now' : 'Send request' %></button>
       <% } else { %><p class="err">This ride is full.</p><% } %>

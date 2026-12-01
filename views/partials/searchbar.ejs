@@ -1,8 +1,9 @@
 <form class="searchbar" action="/search" method="get">
-  <label class="wide">From<input name="from" list="cities" placeholder="City or place" value="<%= q.from||'' %>" autocomplete="off"></label>
-  <label class="wide">To<input name="to" list="cities" placeholder="City or place" value="<%= q.to||'' %>" autocomplete="off"></label>
+  <label class="wide">From state<select name="fromState" data-state-select="from"><option value="">Any state</option><% states.forEach(s=>{ %><option value="<%= s.name %>" <%= q.fromState===s.name?'selected':'' %>><%= s.name %></option><% }) %></select></label>
+  <label class="wide">From district<select name="fromDistrict" data-district-select="from"><option value="">Any district</option><% districts.forEach(d=>{ %><option value="<%= d.name %>" data-state="<%= d.state %>" <%= q.fromDistrict===d.name?'selected':'' %>><%= d.name %> — <%= d.state %></option><% }) %></select></label>
+  <label class="wide">To state<select name="toState" data-state-select="to"><option value="">Any state</option><% states.forEach(s=>{ %><option value="<%= s.name %>" <%= q.toState===s.name?'selected':'' %>><%= s.name %></option><% }) %></select></label>
+  <label class="wide">To district<select name="toDistrict" data-district-select="to"><option value="">Any district</option><% districts.forEach(d=>{ %><option value="<%= d.name %>" data-state="<%= d.state %>" <%= q.toDistrict===d.name?'selected':'' %>><%= d.name %> — <%= d.state %></option><% }) %></select></label>
   <label>Departure<input type="date" name="date" min="<%= today %>" value="<%= q.date||'' %>"></label>
   <label>Passengers<select name="seats"><% for (let i=1;i<=6;i++){ %><option value="<%= i %>" <%= Number(q.seats)===i?'selected':'' %>><%= i %> passenger<%= i>1?'s':'' %></option><% } %></select></label>
   <button class="btn">Search</button>
-  <datalist id="cities"><% cities.forEach(c=>{ %><option value="<%= c %>"><% }) %></datalist>
 </form>

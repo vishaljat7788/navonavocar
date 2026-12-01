@@ -1,0 +1,690 @@
+{
+    "states":  [
+                   {
+                       "id":  "gj",
+                       "name":  "Gujarat"
+                   },
+                   {
+                       "id":  "mp",
+                       "name":  "Madhya Pradesh"
+                   },
+                   {
+                       "id":  "rj",
+                       "name":  "Rajasthan"
+                   }
+               ],
+    "districts":  [
+                      {
+                          "id":  "gj-ahmedabad",
+                          "name":  "Ahmedabad",
+                          "stateId":  "gj",
+                          "state":  "Gujarat"
+                      },
+                      {
+                          "id":  "gj-ahmedabad-additional-campus-special-entry",
+                          "name":  "Ahmedabad (additional campus / special entry)",
+                          "stateId":  "gj",
+                          "state":  "Gujarat"
+                      },
+                      {
+                          "id":  "gj-amreli",
+                          "name":  "Amreli",
+                          "stateId":  "gj",
+                          "state":  "Gujarat"
+                      },
+                      {
+                          "id":  "gj-anand",
+                          "name":  "Anand",
+                          "stateId":  "gj",
+                          "state":  "Gujarat"
+                      },
+                      {
+                          "id":  "gj-banaskantha",
+                          "name":  "Banaskantha",
+                          "stateId":  "gj",
+                          "state":  "Gujarat"
+                      },
+                      {
+                          "id":  "gj-bharuch",
+                          "name":  "Bharuch",
+                          "stateId":  "gj",
+                          "state":  "Gujarat"
+                      },
+                      {
+                          "id":  "gj-bhavnagar",
+                          "name":  "Bhavnagar",
+                          "stateId":  "gj",
+                          "state":  "Gujarat"
+                      },
+                      {
+                          "id":  "gj-botad",
+                          "name":  "Botad",
+                          "stateId":  "gj",
+                          "state":  "Gujarat"
+                      },
+                      {
+                          "id":  "gj-dahod",
+                          "name":  "Dahod",
+                          "stateId":  "gj",
+                          "state":  "Gujarat"
+                      },
+                      {
+                          "id":  "gj-dahod-ii",
+                          "name":  "Dahod-II",
+                          "stateId":  "gj",
+                          "state":  "Gujarat"
+                      },
+                      {
+                          "id":  "gj-dang",
+                          "name":  "Dang",
+                          "stateId":  "gj",
+                          "state":  "Gujarat"
+                      },
+                      {
+                          "id":  "gj-dwarka",
+                          "name":  "Dwarka",
+                          "stateId":  "gj",
+                          "state":  "Gujarat"
+                      },
+                      {
+                          "id":  "gj-jamnagar",
+                          "name":  "Jamnagar",
+                          "stateId":  "gj",
+                          "state":  "Gujarat"
+                      },
+                      {
+                          "id":  "gj-junagadh",
+                          "name":  "Junagadh",
+                          "stateId":  "gj",
+                          "state":  "Gujarat"
+                      },
+                      {
+                          "id":  "gj-junagadh-new-jnv-district-campus",
+                          "name":  "Junagadh (new JNV / district campus)",
+                          "stateId":  "gj",
+                          "state":  "Gujarat"
+                      },
+                      {
+                          "id":  "gj-kachchh",
+                          "name":  "Kachchh",
+                          "stateId":  "gj",
+                          "state":  "Gujarat"
+                      },
+                      {
+                          "id":  "gj-kheda",
+                          "name":  "Kheda",
+                          "stateId":  "gj",
+                          "state":  "Gujarat"
+                      },
+                      {
+                          "id":  "gj-mahisagar",
+                          "name":  "Mahisagar",
+                          "stateId":  "gj",
+                          "state":  "Gujarat"
+                      },
+                      {
+                          "id":  "gj-mehsana",
+                          "name":  "Mehsana",
+                          "stateId":  "gj",
+                          "state":  "Gujarat"
+                      },
+                      {
+                          "id":  "gj-narmada",
+                          "name":  "Narmada",
+                          "stateId":  "gj",
+                          "state":  "Gujarat"
+                      },
+                      {
+                          "id":  "gj-navsari",
+                          "name":  "Navsari",
+                          "stateId":  "gj",
+                          "state":  "Gujarat"
+                      },
+                      {
+                          "id":  "gj-panchmahal",
+                          "name":  "Panchmahal",
+                          "stateId":  "gj",
+                          "state":  "Gujarat"
+                      },
+                      {
+                          "id":  "gj-patan",
+                          "name":  "Patan",
+                          "stateId":  "gj",
+                          "state":  "Gujarat"
+                      },
+                      {
+                          "id":  "gj-porbandar",
+                          "name":  "Porbandar",
+                          "stateId":  "gj",
+                          "state":  "Gujarat"
+                      },
+                      {
+                          "id":  "gj-rajkot",
+                          "name":  "Rajkot",
+                          "stateId":  "gj",
+                          "state":  "Gujarat"
+                      },
+                      {
+                          "id":  "gj-sabarkantha",
+                          "name":  "Sabarkantha",
+                          "stateId":  "gj",
+                          "state":  "Gujarat"
+                      },
+                      {
+                          "id":  "gj-surat-tapi",
+                          "name":  "Surat (Tapi)",
+                          "stateId":  "gj",
+                          "state":  "Gujarat"
+                      },
+                      {
+                          "id":  "gj-surendranagar",
+                          "name":  "Surendranagar",
+                          "stateId":  "gj",
+                          "state":  "Gujarat"
+                      },
+                      {
+                          "id":  "gj-vadodara",
+                          "name":  "Vadodara",
+                          "stateId":  "gj",
+                          "state":  "Gujarat"
+                      },
+                      {
+                          "id":  "gj-valsad",
+                          "name":  "Valsad",
+                          "stateId":  "gj",
+                          "state":  "Gujarat"
+                      },
+                      {
+                          "id":  "mp-agar-malwa",
+                          "name":  "Agar Malwa",
+                          "stateId":  "mp",
+                          "state":  "Madhya Pradesh"
+                      },
+                      {
+                          "id":  "mp-anuppur",
+                          "name":  "Anuppur",
+                          "stateId":  "mp",
+                          "state":  "Madhya Pradesh"
+                      },
+                      {
+                          "id":  "mp-ashok-nagar",
+                          "name":  "Ashok Nagar",
+                          "stateId":  "mp",
+                          "state":  "Madhya Pradesh"
+                      },
+                      {
+                          "id":  "mp-balaghat",
+                          "name":  "Balaghat",
+                          "stateId":  "mp",
+                          "state":  "Madhya Pradesh"
+                      },
+                      {
+                          "id":  "mp-barwani",
+                          "name":  "Barwani",
+                          "stateId":  "mp",
+                          "state":  "Madhya Pradesh"
+                      },
+                      {
+                          "id":  "mp-betul",
+                          "name":  "Betul",
+                          "stateId":  "mp",
+                          "state":  "Madhya Pradesh"
+                      },
+                      {
+                          "id":  "mp-bhind",
+                          "name":  "Bhind",
+                          "stateId":  "mp",
+                          "state":  "Madhya Pradesh"
+                      },
+                      {
+                          "id":  "mp-bhopal",
+                          "name":  "Bhopal",
+                          "stateId":  "mp",
+                          "state":  "Madhya Pradesh"
+                      },
+                      {
+                          "id":  "mp-burhanpur",
+                          "name":  "Burhanpur",
+                          "stateId":  "mp",
+                          "state":  "Madhya Pradesh"
+                      },
+                      {
+                          "id":  "mp-chhatarpur",
+                          "name":  "Chhatarpur",
+                          "stateId":  "mp",
+                          "state":  "Madhya Pradesh"
+                      },
+                      {
+                          "id":  "mp-chhindwara",
+                          "name":  "Chhindwara",
+                          "stateId":  "mp",
+                          "state":  "Madhya Pradesh"
+                      },
+                      {
+                          "id":  "mp-damoh",
+                          "name":  "Damoh",
+                          "stateId":  "mp",
+                          "state":  "Madhya Pradesh"
+                      },
+                      {
+                          "id":  "mp-datia",
+                          "name":  "Datia",
+                          "stateId":  "mp",
+                          "state":  "Madhya Pradesh"
+                      },
+                      {
+                          "id":  "mp-dewas",
+                          "name":  "Dewas",
+                          "stateId":  "mp",
+                          "state":  "Madhya Pradesh"
+                      },
+                      {
+                          "id":  "mp-dhar",
+                          "name":  "Dhar",
+                          "stateId":  "mp",
+                          "state":  "Madhya Pradesh"
+                      },
+                      {
+                          "id":  "mp-dindori",
+                          "name":  "Dindori",
+                          "stateId":  "mp",
+                          "state":  "Madhya Pradesh"
+                      },
+                      {
+                          "id":  "mp-guna",
+                          "name":  "Guna",
+                          "stateId":  "mp",
+                          "state":  "Madhya Pradesh"
+                      },
+                      {
+                          "id":  "mp-gwalior",
+                          "name":  "Gwalior",
+                          "stateId":  "mp",
+                          "state":  "Madhya Pradesh"
+                      },
+                      {
+                          "id":  "mp-harda",
+                          "name":  "Harda",
+                          "stateId":  "mp",
+                          "state":  "Madhya Pradesh"
+                      },
+                      {
+                          "id":  "mp-hoshangabad-narmadapuram",
+                          "name":  "Hoshangabad (Narmadapuram)",
+                          "stateId":  "mp",
+                          "state":  "Madhya Pradesh"
+                      },
+                      {
+                          "id":  "mp-indore",
+                          "name":  "Indore",
+                          "stateId":  "mp",
+                          "state":  "Madhya Pradesh"
+                      },
+                      {
+                          "id":  "mp-jabalpur",
+                          "name":  "Jabalpur",
+                          "stateId":  "mp",
+                          "state":  "Madhya Pradesh"
+                      },
+                      {
+                          "id":  "mp-jhabua-additional-special-entry-confirm-distinct-campus",
+                          "name":  "Jhabua (additional/special entry – confirm distinct campus)",
+                          "stateId":  "mp",
+                          "state":  "Madhya Pradesh"
+                      },
+                      {
+                          "id":  "mp-jhabua-i",
+                          "name":  "Jhabua-I",
+                          "stateId":  "mp",
+                          "state":  "Madhya Pradesh"
+                      },
+                      {
+                          "id":  "mp-jhabua-ii",
+                          "name":  "Jhabua-II",
+                          "stateId":  "mp",
+                          "state":  "Madhya Pradesh"
+                      },
+                      {
+                          "id":  "mp-katni",
+                          "name":  "Katni",
+                          "stateId":  "mp",
+                          "state":  "Madhya Pradesh"
+                      },
+                      {
+                          "id":  "mp-khandwa",
+                          "name":  "Khandwa",
+                          "stateId":  "mp",
+                          "state":  "Madhya Pradesh"
+                      },
+                      {
+                          "id":  "mp-khargone",
+                          "name":  "Khargone",
+                          "stateId":  "mp",
+                          "state":  "Madhya Pradesh"
+                      },
+                      {
+                          "id":  "mp-mandla",
+                          "name":  "Mandla",
+                          "stateId":  "mp",
+                          "state":  "Madhya Pradesh"
+                      },
+                      {
+                          "id":  "mp-mandsaur",
+                          "name":  "Mandsaur",
+                          "stateId":  "mp",
+                          "state":  "Madhya Pradesh"
+                      },
+                      {
+                          "id":  "mp-morena",
+                          "name":  "Morena",
+                          "stateId":  "mp",
+                          "state":  "Madhya Pradesh"
+                      },
+                      {
+                          "id":  "mp-narsinghpur",
+                          "name":  "Narsinghpur",
+                          "stateId":  "mp",
+                          "state":  "Madhya Pradesh"
+                      },
+                      {
+                          "id":  "mp-neemuch",
+                          "name":  "Neemuch",
+                          "stateId":  "mp",
+                          "state":  "Madhya Pradesh"
+                      },
+                      {
+                          "id":  "mp-panna",
+                          "name":  "Panna",
+                          "stateId":  "mp",
+                          "state":  "Madhya Pradesh"
+                      },
+                      {
+                          "id":  "mp-raisen",
+                          "name":  "Raisen",
+                          "stateId":  "mp",
+                          "state":  "Madhya Pradesh"
+                      },
+                      {
+                          "id":  "mp-rajgarh",
+                          "name":  "Rajgarh",
+                          "stateId":  "mp",
+                          "state":  "Madhya Pradesh"
+                      },
+                      {
+                          "id":  "mp-ratlam",
+                          "name":  "Ratlam",
+                          "stateId":  "mp",
+                          "state":  "Madhya Pradesh"
+                      },
+                      {
+                          "id":  "mp-rewa",
+                          "name":  "Rewa",
+                          "stateId":  "mp",
+                          "state":  "Madhya Pradesh"
+                      },
+                      {
+                          "id":  "mp-sagar",
+                          "name":  "Sagar",
+                          "stateId":  "mp",
+                          "state":  "Madhya Pradesh"
+                      },
+                      {
+                          "id":  "mp-satna",
+                          "name":  "Satna",
+                          "stateId":  "mp",
+                          "state":  "Madhya Pradesh"
+                      },
+                      {
+                          "id":  "mp-sehore",
+                          "name":  "Sehore",
+                          "stateId":  "mp",
+                          "state":  "Madhya Pradesh"
+                      },
+                      {
+                          "id":  "mp-seoni",
+                          "name":  "Seoni",
+                          "stateId":  "mp",
+                          "state":  "Madhya Pradesh"
+                      },
+                      {
+                          "id":  "mp-shajapur",
+                          "name":  "Shajapur",
+                          "stateId":  "mp",
+                          "state":  "Madhya Pradesh"
+                      },
+                      {
+                          "id":  "mp-sheopur",
+                          "name":  "Sheopur",
+                          "stateId":  "mp",
+                          "state":  "Madhya Pradesh"
+                      },
+                      {
+                          "id":  "mp-shivpuri",
+                          "name":  "Shivpuri",
+                          "stateId":  "mp",
+                          "state":  "Madhya Pradesh"
+                      },
+                      {
+                          "id":  "mp-sidhi",
+                          "name":  "Sidhi",
+                          "stateId":  "mp",
+                          "state":  "Madhya Pradesh"
+                      },
+                      {
+                          "id":  "mp-singrauli",
+                          "name":  "Singrauli",
+                          "stateId":  "mp",
+                          "state":  "Madhya Pradesh"
+                      },
+                      {
+                          "id":  "rj-ajmer",
+                          "name":  "Ajmer",
+                          "stateId":  "rj",
+                          "state":  "Rajasthan"
+                      },
+                      {
+                          "id":  "rj-alwar",
+                          "name":  "Alwar",
+                          "stateId":  "rj",
+                          "state":  "Rajasthan"
+                      },
+                      {
+                          "id":  "rj-banswara-i",
+                          "name":  "Banswara-I",
+                          "stateId":  "rj",
+                          "state":  "Rajasthan"
+                      },
+                      {
+                          "id":  "rj-banswara-ii",
+                          "name":  "Banswara-II",
+                          "stateId":  "rj",
+                          "state":  "Rajasthan"
+                      },
+                      {
+                          "id":  "rj-baran",
+                          "name":  "Baran",
+                          "stateId":  "rj",
+                          "state":  "Rajasthan"
+                      },
+                      {
+                          "id":  "rj-barmer",
+                          "name":  "Barmer",
+                          "stateId":  "rj",
+                          "state":  "Rajasthan"
+                      },
+                      {
+                          "id":  "rj-bharatpur",
+                          "name":  "Bharatpur",
+                          "stateId":  "rj",
+                          "state":  "Rajasthan"
+                      },
+                      {
+                          "id":  "rj-bhilwara",
+                          "name":  "Bhilwara",
+                          "stateId":  "rj",
+                          "state":  "Rajasthan"
+                      },
+                      {
+                          "id":  "rj-bikaner",
+                          "name":  "Bikaner",
+                          "stateId":  "rj",
+                          "state":  "Rajasthan"
+                      },
+                      {
+                          "id":  "rj-bundi",
+                          "name":  "Bundi",
+                          "stateId":  "rj",
+                          "state":  "Rajasthan"
+                      },
+                      {
+                          "id":  "rj-chittorgarh",
+                          "name":  "Chittorgarh",
+                          "stateId":  "rj",
+                          "state":  "Rajasthan"
+                      },
+                      {
+                          "id":  "rj-churu",
+                          "name":  "Churu",
+                          "stateId":  "rj",
+                          "state":  "Rajasthan"
+                      },
+                      {
+                          "id":  "rj-dausa",
+                          "name":  "Dausa",
+                          "stateId":  "rj",
+                          "state":  "Rajasthan"
+                      },
+                      {
+                          "id":  "rj-dholpur",
+                          "name":  "Dholpur",
+                          "stateId":  "rj",
+                          "state":  "Rajasthan"
+                      },
+                      {
+                          "id":  "rj-dungarpur",
+                          "name":  "Dungarpur",
+                          "stateId":  "rj",
+                          "state":  "Rajasthan"
+                      },
+                      {
+                          "id":  "rj-hanumangarh",
+                          "name":  "Hanumangarh",
+                          "stateId":  "rj",
+                          "state":  "Rajasthan"
+                      },
+                      {
+                          "id":  "rj-jaipur",
+                          "name":  "Jaipur",
+                          "stateId":  "rj",
+                          "state":  "Rajasthan"
+                      },
+                      {
+                          "id":  "rj-jaisalmer",
+                          "name":  "Jaisalmer",
+                          "stateId":  "rj",
+                          "state":  "Rajasthan"
+                      },
+                      {
+                          "id":  "rj-jalore",
+                          "name":  "Jalore",
+                          "stateId":  "rj",
+                          "state":  "Rajasthan"
+                      },
+                      {
+                          "id":  "rj-jhalawar",
+                          "name":  "Jhalawar",
+                          "stateId":  "rj",
+                          "state":  "Rajasthan"
+                      },
+                      {
+                          "id":  "rj-jhunjhunu",
+                          "name":  "Jhunjhunu",
+                          "stateId":  "rj",
+                          "state":  "Rajasthan"
+                      },
+                      {
+                          "id":  "rj-jodhpur",
+                          "name":  "Jodhpur",
+                          "stateId":  "rj",
+                          "state":  "Rajasthan"
+                      },
+                      {
+                          "id":  "rj-karauli",
+                          "name":  "Karauli",
+                          "stateId":  "rj",
+                          "state":  "Rajasthan"
+                      },
+                      {
+                          "id":  "rj-kota",
+                          "name":  "Kota",
+                          "stateId":  "rj",
+                          "state":  "Rajasthan"
+                      },
+                      {
+                          "id":  "rj-nagaur",
+                          "name":  "Nagaur",
+                          "stateId":  "rj",
+                          "state":  "Rajasthan"
+                      },
+                      {
+                          "id":  "rj-pali",
+                          "name":  "Pali",
+                          "stateId":  "rj",
+                          "state":  "Rajasthan"
+                      },
+                      {
+                          "id":  "rj-pratapgarh",
+                          "name":  "Pratapgarh",
+                          "stateId":  "rj",
+                          "state":  "Rajasthan"
+                      },
+                      {
+                          "id":  "rj-rajsamand",
+                          "name":  "Rajsamand",
+                          "stateId":  "rj",
+                          "state":  "Rajasthan"
+                      },
+                      {
+                          "id":  "rj-sawai-madhopur",
+                          "name":  "Sawai Madhopur",
+                          "stateId":  "rj",
+                          "state":  "Rajasthan"
+                      },
+                      {
+                          "id":  "rj-sikar",
+                          "name":  "Sikar",
+                          "stateId":  "rj",
+                          "state":  "Rajasthan"
+                      },
+                      {
+                          "id":  "rj-sirohi",
+                          "name":  "Sirohi",
+                          "stateId":  "rj",
+                          "state":  "Rajasthan"
+                      },
+                      {
+                          "id":  "rj-sri-ganganagar",
+                          "name":  "Sri Ganganagar",
+                          "stateId":  "rj",
+                          "state":  "Rajasthan"
+                      },
+                      {
+                          "id":  "rj-sri-ganganagar-ii",
+                          "name":  "Sri Ganganagar-II",
+                          "stateId":  "rj",
+                          "state":  "Rajasthan"
+                      },
+                      {
+                          "id":  "rj-tonk",
+                          "name":  "Tonk",
+                          "stateId":  "rj",
+                          "state":  "Rajasthan"
+                      },
+                      {
+                          "id":  "rj-udaipur",
+                          "name":  "Udaipur",
+                          "stateId":  "rj",
+                          "state":  "Rajasthan"
+                      }
+                  ]
+}
