@@ -109,7 +109,15 @@ app.use(async (req, res, next) => {
     const i = x.indexOf('='); return i < 0 ? [x.trim(), ''] : [x.slice(0, i).trim(), decodeURIComponent(x.slice(i + 1).trim())];
   }));
   try { req.db = await load(); }
-  catch (err) { console.error('MongoDB connection failed:', err.message); return res.status(503).render('message', { title: 'Database unavailable', text: 'The database is not connected yet. Check the MongoDB connection settings and try again.' }); }
+  catch (err) {
+    console.error('MongoDB connection failed:', err.message);
+    return res.status(503).render('message', {
+      title: 'Database unavailable',
+      text: 'Check the MONGODB_URI setting in Vercel and confirm Atlas allows the connection.',
+      path: req.path,
+      user: null
+    });
+  }
   // Keep the session in a signed, HttpOnly cookie. An in-memory session map
   // loses every login between Vercel serverless invocations.
   const [sessionUserId, sessionSignature] = (c.sid || '').split('.');
