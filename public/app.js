@@ -207,11 +207,22 @@
       if (!list) return;
       var cards = list.querySelectorAll('.ride[data-booking-id]');
       var empty = list.querySelector('[data-booking-empty]');
+      var group = list.getAttribute('data-booking-list');
+      var count = document.querySelector('[data-group-count="' + group + '"]');
+      var summary = document.querySelector('[data-summary-count="' + group + '"]');
+      if (count) count.textContent = cards.length;
+      if (summary) summary.textContent = cards.length;
       if (!cards.length && !empty) {
-        empty = document.createElement('p');
-        empty.className = 'muted';
+        empty = document.createElement('div');
+        empty.className = 'booking-empty';
         empty.setAttribute('data-booking-empty', '');
-        empty.textContent = 'No rides in this list.';
+        var icon = document.createElement('span');
+        icon.className = 'booking-empty__icon';
+        icon.textContent = '+';
+        var message = document.createElement('p');
+        message.textContent = 'No ' + group + ' bookings';
+        empty.appendChild(icon);
+        empty.appendChild(message);
         list.appendChild(empty);
       } else if (cards.length && empty) empty.remove();
     }
@@ -244,7 +255,7 @@
               var ride = document.querySelector('[data-offered-ride-id="' + CSS.escape(request.rideId) + '"]');
               var list = ride && ride.querySelector('[data-ride-requests]');
               if (!list) return;
-              var empty = list.querySelector('.muted');
+              var empty = list.querySelector('[data-booking-empty]');
               if (empty) empty.remove();
               card = requestRow(request);
               list.appendChild(card);

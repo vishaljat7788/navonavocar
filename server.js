@@ -212,7 +212,8 @@ app.get('/search', (req, res) => {
   const rides = (validationError ? [] : req.db.rides).map(r => withSeatsLeft(req.db, r))
     .filter(r => validRideLocations(req.db, r) && (!fromState || r.fromState === fromState) && (!fromDistrict || r.fromDistrict === fromDistrict) &&
       (!toState || r.toState === toState) && (!toDistrict || r.toDistrict === toDistrict) &&
-      has(r.from, from) && has(r.to, to) && (!date || r.date === date) && r.left >= Number(seats) && r.date >= res.locals.today && departureTime(r) > Date.now() && !getActiveRide(req.db, r.driverId))
+      has(r.from, from) && has(r.to, to) && (!date || r.date === date) && r.left >= Number(seats) && r.date >= res.locals.today && departureTime(r) > Date.now() &&
+      (!req.user || r.driverId !== req.user.id) && !getActiveRide(req.db, r.driverId))
     .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
   res.render('search', { rides, states: req.db.states, districts: req.db.districts, validationError, q: { from, to, fromState, fromDistrict, toState, toDistrict, date, seats } });
 });
@@ -225,11 +226,11 @@ app.get('/ride/:id', (req, res) => {
 
 app.post('/ride/:id/book', need, async (req, res) => {
   const r = req.db.rides.find(x => x.id === req.params.id); if (!r) return res.redirect('/');
+  if (r.driverId === req.user.id) return res.redirect(`/ride/${r.id}?error=You can't book your own ride`);
   if (departureTime(r) <= Date.now()) return res.redirect(`/ride/${r.id}?error=This ride has already departed`);
   if (getActiveRide(req.db, req.user.id)) return res.redirect(`/ride/${r.id}?error=Finish your current ride before booking another`);
   if (getActiveRide(req.db, r.driverId)) return res.redirect(`/ride/${r.id}?error=This driver is currently on another ride and cannot receive requests`);
   const n = Number(req.body.seats); const left = withSeatsLeft(req.db, r).left;
-  if (r.driverId === req.user.id) return res.redirect(`/ride/${r.id}?error=You can't book your own ride`);
   if (!Number.isInteger(n) || n < 1) return res.redirect(`/ride/${r.id}?error=Choose a valid number of seats`);
   if (n > left) return res.redirect(`/ride/${r.id}?error=Only ${left} seat(s) left`);
   const total = Math.round(r.price * n * (1 + SERVICE_FEE));

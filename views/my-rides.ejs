@@ -1,50 +1,57 @@
 <%- include('partials/head') %>
-<section class="wrap narrow">
-  <h1>My rides</h1>
-  <h2>My booked rides</h2>
-  <div data-booking-groups>
-    <% [
-      { key: 'pending', title: 'Pending rides', statuses: ['pending'] },
-      { key: 'confirmed', title: 'Confirmed rides', statuses: ['confirmed'] },
-      { key: 'cancelled', title: 'Cancelled / rejected rides', statuses: ['cancelled', 'declined'] }
-    ].forEach(group => { const groupBookings = booked.filter(b => group.statuses.includes(b.status)); %>
-      <section class="booking-group" aria-label="<%= group.title %>">
-        <h3><%= group.title %></h3>
-        <div data-booking-list="<%= group.key %>">
-          <% if (!groupBookings.length) { %><p class="muted" data-booking-empty>No rides in this list.</p><% } %>
+<% const statusGroups = [
+  { key: 'pending', title: 'Pending rides', statuses: ['pending'], label: 'Waiting for driver approval' },
+  { key: 'confirmed', title: 'Confirmed rides', statuses: ['confirmed'], label: 'Ready to travel' },
+  { key: 'cancelled', title: 'Cancelled / rejected', statuses: ['cancelled', 'declined'], label: 'Past requests' }
+]; %>
+<section class="wrap narrow rides-dashboard">
+  <div class="rides-dashboard__heading">
+    <div><span class="section-kicker">YOUR TRIP DASHBOARD</span><h1>My rides</h1><p>Keep track of your bookings and ride requests in one place.</p></div>
+    <a class="btn" href="/search">Find a ride</a>
+  </div>
+  <div class="rides-stats" aria-label="Booking summary">
+    <% statusGroups.forEach(group => { const count = booked.filter(b => group.statuses.includes(b.status)).length; %>
+      <div class="rides-stat rides-stat--<%= group.key %>"><span><%= group.title %></span><strong data-summary-count="<%= group.key %>"><%= count %></strong><small><%= group.label %></small></div>
+    <% }) %>
+  </div>
+  <div class="rides-section-heading"><div><span class="section-kicker">PASSENGER</span><h2>My booked rides</h2></div><a href="/search">Browse rides</a></div>
+  <div class="booking-groups" data-booking-groups>
+    <% statusGroups.forEach(group => { const groupBookings = booked.filter(b => group.statuses.includes(b.status)); %>
+      <section class="booking-group booking-group--<%= group.key %>" aria-label="<%= group.title %>">
+        <header class="booking-group__head"><div><span class="status-dot"></span><h3><%= group.title %></h3></div><span class="booking-count" data-group-count="<%= group.key %>"><%= groupBookings.length %></span></header>
+        <div class="booking-group__list" data-booking-list="<%= group.key %>">
+          <% if (!groupBookings.length) { %><div class="booking-empty" data-booking-empty><span class="booking-empty__icon" aria-hidden="true">+</span><p>No <%= group.key %> bookings</p><small><%= group.label %></small></div><% } %>
           <% groupBookings.forEach(b => { %>
-            <div class="ride static" data-booking-id="<%= b.id %>">
+            <article class="ride static booking-card" data-booking-id="<%= b.id %>">
               <div class="when"><b><%= b.ride.time %></b><small><%= b.ride.date %></small></div>
               <div class="path"><span><%= b.ride.from %></span><span><%= b.ride.to %></span></div>
-              <div class="meta"><span class="tag <%= b.status %>" data-booking-status><%= b.status %></span><small><%= b.seats %> seat(s) · ₹<%= b.total %></small></div>
+              <div class="meta"><span class="tag <%= b.status %>" data-booking-status><%= b.status %></span><small><%= b.seats %> seat(s) | &#8377;<%= b.total %></small></div>
               <div class="contact-profile">
                 <% if (profilePhotoUrl(b.ride.driver)) { %><img src="<%= profilePhotoUrl(b.ride.driver) %>" alt="<%= b.ride.driver.name %>" class="contact-avatar"><% } else { %><span class="contact-avatar contact-avatar-fallback"><%= b.ride.driver.name.charAt(0).toUpperCase() %></span><% } %>
                 <div><strong><%= b.ride.driver.name %></strong><a href="mailto:<%= b.ride.driver.email %>"><%= b.ride.driver.email %></a><% if (b.ride.driver.phone) { %><a href="tel:<%= b.ride.driver.phone %>"><%= b.ride.driver.phone %></a><% } %></div>
               </div>
-              <% if (b.status==='confirmed'||b.status==='pending') { %>
-                <form method="post" action="/booking/<%= b.id %>/cancel" data-confirm="Cancel this booking request?"><button class="btn small ghost">Cancel</button></form>
-              <% } %>
-            </div>
+              <% if (b.status==='confirmed'||b.status==='pending') { %><form method="post" action="/booking/<%= b.id %>/cancel" data-confirm="Cancel this booking request?"><button class="btn small ghost">Cancel booking</button></form><% } %>
+            </article>
           <% }) %>
         </div>
       </section>
     <% }) %>
-    <% if (!booked.length) { %><div class="empty"><p>You haven't booked any rides yet.</p><a class="btn" href="/search">Find a ride</a></div><% } %>
+    <% if (!booked.length) { %><div class="booking-start"><span aria-hidden="true">+</span><div><strong>Your next trip starts here</strong><p>You have not booked a ride yet. Find a route and send a request to the driver.</p></div><a class="btn small" href="/search">Search rides</a></div><% } %>
   </div>
-  <h2 class="mt">Rides I published · booking requests</h2>
+  <div class="rides-section-heading rides-section-heading--offered"><div><span class="section-kicker">DRIVER</span><h2>Rides I published</h2></div><a href="/offer">Offer a ride</a></div>
   <% if (!offered.length) { %><div class="empty"><p>You haven't published any rides yet.</p><a class="btn" href="/offer">Offer a ride</a></div><% } %>
   <% offered.forEach(r => { %>
     <div class="ride static col" data-offered-ride-id="<%= r.id %>">
       <div class="row"><div class="path"><span><%= r.from %></span><span><%= r.to %></span></div>
       <div class="meta"><%= r.date %>, <%= r.time %><small><%= r.left %>/<%= r.seats %> seats left</small></div>
-      <div class="price">₹<%= r.price %></div></div>
+      <div class="price">INR <%= r.price %></div></div>
       <div data-ride-requests>
       <% if (!r.requests.length) { %><p class="muted">No booking requests yet.</p><% } %>
       <% r.requests.forEach(b => { %>
         <div class="req" data-request-id="<%= b.id %>">
           <div class="req-person">
             <% if (profilePhotoUrl(b.passenger)) { %><img class="contact-avatar" src="<%= profilePhotoUrl(b.passenger) %>" alt="<%= b.passenger.name %>"><% } else { %><span class="contact-avatar contact-avatar-fallback"><%= b.passenger.name.charAt(0).toUpperCase() %></span><% } %>
-            <div><strong><%= b.passenger.name %></strong><small><%= b.seats %> seat(s)</small><a href="mailto:<%= b.passenger.email %>"><%= b.passenger.email %></a><% if (b.passenger.phone) { %><a href="tel:<%= b.passenger.phone %>"><%= b.passenger.phone %></a><% } %></div>
+            <div><strong><%= b.passenger.name %></strong><small><%= b.seats %> seat(s) | &#8377;<%= b.total %></small><a href="mailto:<%= b.passenger.email %>"><%= b.passenger.email %></a><% if (b.passenger.phone) { %><a href="tel:<%= b.passenger.phone %>"><%= b.passenger.phone %></a><% } %></div>
           </div>
           <span class="tag <%= b.status %>" data-request-status><%= b.status %></span>
         <% if (b.status==='pending') { %>
