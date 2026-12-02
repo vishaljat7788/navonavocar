@@ -234,17 +234,20 @@
           (data.booked || []).forEach(function (booking) {
             var card = document.querySelector('[data-booking-id="' + CSS.escape(booking.id) + '"]');
             var status = card && card.querySelector('[data-booking-status]');
-            if (!status || status.textContent === booking.status) return;
-            status.className = 'tag ' + booking.status;
-            status.textContent = booking.status;
-            var group = ['pending', 'confirmed', 'in_progress', 'completed'].includes(booking.status)
-              ? booking.status : 'cancelled';
+            if (!status) return;
+            var statusChanged = status.textContent !== booking.status;
+            if (statusChanged) {
+              status.className = 'tag ' + booking.status;
+              status.textContent = booking.status;
+            }
+            var group = booking.status === 'pending' ? 'pending'
+              : ['confirmed', 'in_progress', 'completed'].includes(booking.status) ? 'in_progress' : 'rejected';
             var destination = document.querySelector('[data-booking-list="' + group + '"]');
             var previous = card.parentElement;
             if (destination && previous !== destination) destination.appendChild(card);
             syncBookingList(previous);
             syncBookingList(destination);
-            if (booking.status !== 'pending' && booking.status !== 'confirmed') {
+            if (statusChanged && booking.status !== 'pending' && booking.status !== 'confirmed') {
               var cancel = card.querySelector('form[action$="/cancel"]');
               if (cancel) cancel.remove();
             }
