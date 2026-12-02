@@ -8,7 +8,6 @@ const LOCATION_DATA = require('./data/locations.json');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
-const DB_FILE = path.join(__dirname, 'data', 'db.json');
 const UPLOAD_DIR = process.env.VERCEL
   ? path.join('/tmp', 'navonavocar-uploads')
   : path.join(__dirname, 'public', 'uploads');
@@ -26,26 +25,6 @@ app.use(express.static(path.join(__dirname, 'public')));
 const COLLECTIONS = ['users', 'rides', 'bookings', 'alerts', 'states', 'districts'];
 
 /* ---------- MongoDB-backed application state ---------- */
-function seed() {
-  const d = new Date(); const day = n => { const x = new Date(d); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); };
-  const districtByName = new Map(LOCATION_DATA.districts.map(d => [d.name, d]));
-  const db = { users: [{ id: 'u1', name: 'Amit Patel', email: 'demo@navonavocar.in', pass: hash('demo1234'), phone: '9000000001' }],
-    rides: [
-      ['Ahmedabad','Surat','07:30',420,3,0],['Ahmedabad','Vadodara','09:00',180,2,0],['Bhopal','Indore','06:45',350,3,1],
-      ['Jaipur','Udaipur','08:15',450,2,1],['Ahmedabad','Rajkot','05:30',500,3,2],['Indore','Bhopal','10:00',300,2,2],
-      ['Surat','Vadodara','17:00',120,3,0],['Jodhpur','Jaipur','21:00',900,3,3]
-    ].map((r, i) => {
-      const fromLocation = districtByName.get(r[0]); const toLocation = districtByName.get(r[1]);
-      return { id: 'r' + (i + 1), driverId: 'u1', from: `${r[0]}, ${fromLocation.state}`, to: `${r[1]}, ${toLocation.state}`,
-        fromState: fromLocation.state, fromDistrict: r[0], toState: toLocation.state, toDistrict: r[1],
-        date: day(r[5]), time: r[2], price: r[3], seats: r[4], car: 'Maruti Swift (White)', note: 'AC on. One bag per seat.', instant: i % 2 === 0 };
-    }),
-    bookings: [], alerts: [], states: LOCATION_DATA.states, districts: LOCATION_DATA.districts };
-  return db;
-}
-function loadLegacy() {
-  try { return JSON.parse(fs.readFileSync(DB_FILE, 'utf8')); } catch { return seed(); }
-}
 async function getStateCollection() {
   if (!process.env.MONGODB_URI) throw new Error('MONGODB_URI is missing. Add it to the .env file.');
   if (!mongoClient) {
@@ -60,10 +39,26 @@ async function getStateCollection() {
 }
 async function load() {
   const db = await getStateCollection();
+  const demoRideIds = ['r1', 'r2', 'r3', 'r4', 'r5', 'r6', 'r7', 'r8'];
+  const demoRides = await db.collection('rides').find({ id: { $in: demoRideIds }, driverId: 'u1' }, { projection: { id: 1 } }).toArray();
+  const obsoleteRideIds = demoRides.map(ride => ride.id);
+  if (obsoleteRideIds.length) {
+    await db.collection('bookings').deleteMany({ rideId: { $in: obsoleteRideIds } });
+    await db.collection('rides').deleteMany({ id: { $in: obsoleteRideIds }, driverId: 'u1' });
+  }
+  await db.collection('users').deleteOne({ id: 'u1', email: 'demo@navonavocar.in' });
   const counts = await Promise.all(COLLECTIONS.map(name => db.collection(name).countDocuments()));
   if (counts.some(count => count === 0)) {
     const legacy = await db.collection('app_state').findOne({ _id: 'main' });
-    const initial = { ...(legacy?.data || loadLegacy()), states: LOCATION_DATA.states, districts: LOCATION_DATA.districts };
+    const initial = {
+      users: legacy?.data?.users || [],
+      rides: (legacy?.data?.rides || []).filter(ride => !(ride.driverId === 'u1' && demoRideIds.includes(ride.id))),
+      bookings: (legacy?.data?.bookings || []).filter(booking => !demoRideIds.includes(booking.rideId)),
+      alerts: legacy?.data?.alerts || [],
+      states: LOCATION_DATA.states,
+      districts: LOCATION_DATA.districts
+    };
+    initial.users = initial.users.filter(user => !(user.id === 'u1' && user.email === 'demo@navonavocar.in'));
     await Promise.all(COLLECTIONS.map((name, index) => {
       if (counts[index] !== 0 || !initial[name]?.length) return Promise.resolve();
       return db.collection(name).bulkWrite(initial[name].map(record => ({
@@ -73,9 +68,7 @@ async function load() {
   }
   const entries = await Promise.all(COLLECTIONS.map(async name => [name, await db.collection(name).find({}, { projection: { _id: 0 } }).toArray()]));
   const state = Object.fromEntries(entries);
-  // The first request imports legacy records from app_state or the local JSON
-  // seed into any new collection that is still empty.
-  if (!state.users.length && !state.rides.length && !state.bookings.length && !state.alerts.length) return seed();
+  // Empty application collections stay empty; only location reference data is initialized automatically.
   const locationsByName = new Map(state.districts.map(d => [d.name.toLowerCase(), d]));
   let migratedRideLocations = false;
   let migratedUserPhotos = false;
