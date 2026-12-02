@@ -135,7 +135,7 @@
     confirmDialog.showModal();
   }, true);
 
-  if (document.querySelector('[data-booking-id], [data-offered-ride-id]')) {
+  if (document.querySelector('[data-booking-id], [data-offered-ride-id], [data-pending-request-count]')) {
     function requestRow(request) {
       var row = document.createElement('div');
       row.className = 'req';
@@ -231,6 +231,12 @@
       fetch('/my-rides/updates', { credentials: 'same-origin', headers: { Accept: 'application/json' } })
         .then(function (response) { if (!response.ok) throw new Error('Update unavailable'); return response.json(); })
         .then(function (data) {
+          var badge = document.querySelector('[data-pending-request-count]');
+          if (badge) {
+            var pendingCount = Number(data.pendingRequestCount) || 0;
+            badge.textContent = pendingCount;
+            badge.hidden = pendingCount === 0;
+          }
           (data.booked || []).forEach(function (booking) {
             var card = document.querySelector('[data-booking-id="' + CSS.escape(booking.id) + '"]');
             var status = card && card.querySelector('[data-booking-status]');
@@ -241,9 +247,8 @@
               status.className = 'tag ' + booking.status;
               status.textContent = statusLabel;
             }
-            var group = booking.status === 'pending' ? 'pending'
-              : ['confirmed', 'in_progress', 'completed'].includes(booking.status) ? 'in_progress' : 'rejected';
-            var destination = document.querySelector('[data-booking-list="' + group + '"]');
+            var group = ['confirmed', 'in_progress', 'completed'].includes(booking.status) ? 'in_progress' : null;
+            var destination = group && document.querySelector('[data-booking-list="' + group + '"]');
             var previous = card.parentElement;
             if (destination && previous !== destination) destination.appendChild(card);
             syncBookingList(previous);

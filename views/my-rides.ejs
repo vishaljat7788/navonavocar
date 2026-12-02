@@ -1,7 +1,5 @@
 <%- include('partials/head') %>
 <% const statusGroups = [
-  { key: 'pending', title: 'Pending rides', statuses: ['pending'], label: 'Waiting for driver approval' },
-  { key: 'rejected', title: 'Rejected rides', statuses: ['cancelled', 'declined'], label: 'Cancelled or rejected requests' },
   { key: 'in_progress', title: 'Active Rides', statuses: ['confirmed', 'in_progress', 'completed'], label: 'Accepted rides, including completed trips', emptyText: 'No active rides' }
 ]; %>
 <section class="wrap narrow rides-dashboard">
@@ -9,18 +7,13 @@
     <div><span class="section-kicker">YOUR TRIP DASHBOARD</span><h1>My rides</h1><p>Keep track of your bookings and ride requests in one place.</p></div>
     <a class="btn" href="/search">Find a ride</a>
   </div>
-  <div class="rides-stats" aria-label="Booking summary">
-    <% statusGroups.forEach(group => { const count = booked.filter(b => group.statuses.includes(b.status)).length; %>
-      <div class="rides-stat rides-stat--<%= group.key %>"><span><%= group.title %></span><strong data-summary-count="<%= group.key %>"><%= count %></strong><small><%= group.label %></small></div>
-    <% }) %>
-  </div>
   <div class="rides-section-heading"><div><span class="section-kicker">PASSENGER</span><h2>My booked rides</h2></div><a href="/search">Browse rides</a></div>
   <div class="booking-groups" data-booking-groups>
     <% statusGroups.forEach(group => { const groupBookings = booked.filter(b => group.statuses.includes(b.status)); %>
       <section class="booking-group booking-group--<%= group.key %>" aria-label="<%= group.title %>">
         <header class="booking-group__head"><div><span class="status-dot"></span><h3><%= group.title %></h3></div><span class="booking-count" data-group-count="<%= group.key %>"><%= groupBookings.length %></span></header>
         <div class="booking-group__list" data-booking-list="<%= group.key %>">
-          <% if (!groupBookings.length) { %><div class="booking-empty" data-booking-empty><span class="booking-empty__icon" aria-hidden="true">+</span><p><%= group.emptyText || ('No ' + group.key + ' bookings') %></p><small><%= group.label %></small></div><% } %>
+      <% if (!groupBookings.length) { %><div class="booking-empty" data-booking-empty><span class="booking-empty__icon" aria-hidden="true">+</span><p><%= group.emptyText %></p><small><%= group.label %></small></div><% } %>
           <% groupBookings.forEach(b => { %>
             <article class="ride static booking-card" data-booking-id="<%= b.id %>">
               <div class="when"><b><%= b.ride.time %></b><small><%= b.ride.date %></small></div>
@@ -36,7 +29,7 @@
         </div>
       </section>
     <% }) %>
-    <% if (!booked.length) { %><div class="booking-start"><span aria-hidden="true">+</span><div><strong>Your next trip starts here</strong><p>You have not booked a ride yet. Find a route and send a request to the driver.</p></div><a class="btn small" href="/search">Search rides</a></div><% } %>
+    <% if (!booked.some(b => ['confirmed', 'in_progress', 'completed'].includes(b.status))) { %><div class="booking-start"><span aria-hidden="true">+</span><div><strong>Your next trip starts here</strong><p>You have not booked an accepted ride yet. Find a route and send a request to the driver.</p></div><a class="btn small" href="/search">Search rides</a></div><% } %>
   </div>
   <div class="rides-section-heading rides-section-heading--offered"><div><span class="section-kicker">DRIVER</span><h2>Rides I published</h2></div><a href="/offer">Offer a ride</a></div>
   <% if (!offered.length) { %><div class="empty"><p>You haven't published any rides yet.</p><a class="btn" href="/offer">Offer a ride</a></div><% } %>

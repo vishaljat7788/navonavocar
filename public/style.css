@@ -25,6 +25,7 @@ nav a{text-decoration:none;padding:12px 4px;border-bottom:1px solid var(--line)}
 nav a.btn{border:0;margin-top:12px;text-align:center}
 nav a.btn.ghost{border:1.5px solid var(--ink)}
 nav a.on{font-weight:600}
+.my-rides-link{display:inline-flex;align-items:center;gap:8px}.notification-badge{min-width:21px;height:21px;padding:0 6px;border-radius:999px;background:#e53935;color:#fff;font:600 12px/21px 'Sora',system-ui,sans-serif;text-align:center}.notification-badge[hidden]{display:none}
 
 /* buttons */
 .btn{background:var(--saffron);color:var(--ink);border:0;padding:12px 22px;min-height:46px;border-radius:999px;font-weight:600;font-size:.95rem;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}

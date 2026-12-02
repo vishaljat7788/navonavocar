@@ -329,7 +329,8 @@ app.get('/my-rides/updates', need, (req, res) => {
       id: passenger.id, name: passenger.name, email: passenger.email, phone: passenger.phone, photo: profilePhotoUrl(passenger)
     } : { name: 'Passenger' } };
   });
-  res.json({ booked, requests });
+  const pendingRequestCount = requests.filter(request => request.status === 'pending').length;
+  res.json({ booked, requests, pendingRequestCount });
 });
 
 app.get('/my-rides', need, (req, res) => {
@@ -337,7 +338,8 @@ app.get('/my-rides', need, (req, res) => {
   const booked = db.bookings.filter(b => b.userId === req.user.id).map(b => ({ ...b, ride: withSeatsLeft(db, db.rides.find(r => r.id === b.rideId)) })).reverse();
   const offered = db.rides.filter(r => r.driverId === req.user.id).map(r => ({ ...withSeatsLeft(db, r),
     requests: db.bookings.filter(b => b.rideId === r.id && b.status !== 'cancelled').map(b => ({ ...b, passenger: db.users.find(u => u.id === b.userId) })) }));
-  res.render('my-rides', { booked, offered });
+  const pendingRequestCount = db.bookings.filter(b => b.status === 'pending' && db.rides.some(r => r.id === b.rideId && r.driverId === req.user.id)).length;
+  res.render('my-rides', { booked, offered, pendingRequestCount });
 });
 
 app.post('/alerts', async (req, res) => {
