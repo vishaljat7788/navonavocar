@@ -247,10 +247,12 @@
               status.className = 'tag ' + booking.status;
               status.textContent = statusLabel;
             }
-            var group = ['confirmed', 'in_progress', 'completed'].includes(booking.status) ? 'in_progress' : null;
+            var group = booking.status === 'pending' ? 'pending'
+              : ['confirmed', 'in_progress'].includes(booking.status) ? 'in_progress' : null;
             var destination = group && document.querySelector('[data-booking-list="' + group + '"]');
             var previous = card.parentElement;
             if (destination && previous !== destination) destination.appendChild(card);
+            else if (!destination && ['completed', 'declined', 'cancelled'].includes(booking.status)) card.remove();
             syncBookingList(previous);
             syncBookingList(destination);
             if (statusChanged && booking.status !== 'pending' && booking.status !== 'confirmed') {
@@ -271,6 +273,17 @@
             } else {
               var status = card.querySelector('[data-request-status]');
               var statusLabel = request.status === 'in_progress' ? 'Active Rides' : request.status;
+              if (['completed', 'declined', 'cancelled'].includes(request.status)) {
+                var requestList = card.parentElement;
+                card.remove();
+                if (!requestList.querySelector('.req')) {
+                  var emptyMessage = document.createElement('p');
+                  emptyMessage.className = 'muted';
+                  emptyMessage.textContent = 'No current booking requests.';
+                  requestList.appendChild(emptyMessage);
+                }
+                return;
+              }
               if (!status || status.textContent === statusLabel) return;
               status.className = 'tag ' + request.status;
               status.textContent = statusLabel;

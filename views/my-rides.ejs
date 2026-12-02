@@ -1,6 +1,7 @@
 <%- include('partials/head') %>
 <% const statusGroups = [
-  { key: 'in_progress', title: 'Active Rides', statuses: ['confirmed', 'in_progress', 'completed'], label: 'Accepted rides, including completed trips', emptyText: 'No active rides' }
+  { key: 'pending', title: 'Waiting for acceptance', statuses: ['pending'], label: 'Waiting for driver response', emptyText: 'No rides waiting for acceptance' },
+  { key: 'in_progress', title: 'Confirmed & started rides', statuses: ['confirmed', 'in_progress'], label: 'Accepted or currently active rides', emptyText: 'No confirmed or started rides' }
 ]; %>
 <section class="wrap narrow rides-dashboard">
   <div class="rides-dashboard__heading">
@@ -29,7 +30,7 @@
         </div>
       </section>
     <% }) %>
-    <% if (!booked.some(b => ['confirmed', 'in_progress', 'completed'].includes(b.status))) { %><div class="booking-start"><span aria-hidden="true">+</span><div><strong>Your next trip starts here</strong><p>You have not booked an accepted ride yet. Find a route and send a request to the driver.</p></div><a class="btn small" href="/search">Search rides</a></div><% } %>
+    <% if (!booked.length) { %><div class="booking-start"><span aria-hidden="true">+</span><div><strong>Your next trip starts here</strong><p>You have no current ride requests. Find a route and send a request to the driver.</p></div><a class="btn small" href="/search">Search rides</a></div><% } %>
   </div>
   <div class="rides-section-heading rides-section-heading--offered"><div><span class="section-kicker">DRIVER</span><h2>Rides I published</h2></div><a href="/offer">Offer a ride</a></div>
   <% if (!offered.length) { %><div class="empty"><p>You haven't published any rides yet.</p><a class="btn" href="/offer">Offer a ride</a></div><% } %>

@@ -335,11 +335,30 @@ app.get('/my-rides/updates', need, (req, res) => {
 
 app.get('/my-rides', need, (req, res) => {
   const db = req.db;
-  const booked = db.bookings.filter(b => b.userId === req.user.id).map(b => ({ ...b, ride: withSeatsLeft(db, db.rides.find(r => r.id === b.rideId)) })).reverse();
+  const currentStatuses = ['pending', 'confirmed', 'in_progress'];
+  const booked = db.bookings.filter(b => b.userId === req.user.id && currentStatuses.includes(b.status)).map(b => ({ ...b, ride: withSeatsLeft(db, db.rides.find(r => r.id === b.rideId)) })).reverse();
   const offered = db.rides.filter(r => r.driverId === req.user.id).map(r => ({ ...withSeatsLeft(db, r),
-    requests: db.bookings.filter(b => b.rideId === r.id && b.status !== 'cancelled').map(b => ({ ...b, passenger: db.users.find(u => u.id === b.userId) })) }));
+    requests: db.bookings.filter(b => b.rideId === r.id && currentStatuses.includes(b.status)).map(b => ({ ...b, passenger: db.users.find(u => u.id === b.userId) })) }))
+    .filter(r => r.status !== 'completed' || r.requests.length);
   const pendingRequestCount = db.bookings.filter(b => b.status === 'pending' && db.rides.some(r => r.id === b.rideId && r.driverId === req.user.id)).length;
   res.render('my-rides', { booked, offered, pendingRequestCount });
+});
+
+app.get('/history', need, (req, res) => {
+  const db = req.db;
+  const historyStatuses = ['completed', 'declined', 'cancelled'];
+  const bookings = db.bookings.filter(b => b.userId === req.user.id && historyStatuses.includes(b.status)).map(b => {
+    const ride = db.rides.find(r => r.id === b.rideId);
+    return ride ? { ...b, ride: withSeatsLeft(db, ride), role: 'Passenger', otherUser: db.users.find(u => u.id === ride.driverId) } : null;
+  }).filter(Boolean);
+  const offeredRides = db.rides.filter(r => r.driverId === req.user.id).flatMap(ride => {
+    const pastBookings = db.bookings.filter(b => b.rideId === ride.id && ['declined', 'cancelled'].includes(b.status))
+      .map(b => ({ ...b, ride, role: 'Driver', otherUser: db.users.find(u => u.id === b.userId) }));
+    if (ride.status === 'completed') pastBookings.push({ id: `ride-${ride.id}`, ride, role: 'Driver', status: 'completed', seats: ride.seats, total: ride.price, completedAt: ride.completedAt, otherUser: null });
+    return pastBookings;
+  });
+  const rides = bookings.concat(offeredRides).sort((a, b) => (b.completedAt || b.cancelledAt || b.createdAt || 0) - (a.completedAt || a.cancelledAt || a.createdAt || 0));
+  res.render('history', { rides });
 });
 
 app.post('/alerts', async (req, res) => {

@@ -1,0 +1,27 @@
+<%- include('partials/head') %>
+<section class="wrap narrow rides-dashboard">
+  <div class="rides-dashboard__heading">
+    <div><span class="section-kicker">YOUR PAST TRIPS</span><h1>Ride history</h1><p>Completed, rejected, and cancelled rides.</p></div>
+    <a class="btn" href="/my-rides">My rides</a>
+  </div>
+  <% if (!rides.length) { %>
+    <div class="empty"><p>No ride history yet.</p></div>
+  <% } else { %>
+    <div class="booking-groups">
+      <% rides.forEach(item => { const label = item.status === 'declined' ? 'Rejected' : item.status === 'cancelled' ? 'Cancelled' : 'Completed'; %>
+        <article class="ride static booking-card">
+          <div class="when"><b><%= item.ride.time %></b><small><%= item.ride.date %></small></div>
+          <div class="path"><span><%= item.ride.from %></span><span><%= item.ride.to %></span></div>
+          <div class="meta"><span class="tag <%= item.status %>"><%= label %></span><small><%= item.role %> · <%= item.seats %> seat(s) | &#8377;<%= item.total %></small></div>
+          <% if (item.otherUser) { %>
+            <div class="contact-profile">
+              <% if (profilePhotoUrl(item.otherUser)) { %><img src="<%= profilePhotoUrl(item.otherUser) %>" alt="<%= item.otherUser.name %>" class="contact-avatar"><% } else { %><span class="contact-avatar contact-avatar-fallback"><%= item.otherUser.name.charAt(0).toUpperCase() %></span><% } %>
+              <div><strong><%= item.otherUser.name %></strong><% if (item.otherUser.email) { %><a href="mailto:<%= item.otherUser.email %>"><%= item.otherUser.email %></a><% } %></div>
+            </div>
+          <% } %>
+        </article>
+      <% }) %>
+    </div>
+  <% } %>
+</section>
+<%- include('partials/foot') %>
