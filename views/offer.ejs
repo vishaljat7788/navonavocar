@@ -16,7 +16,7 @@
     </div>
     <label>Car (model, colour)<input name="car" value="<%= f.car||'' %>"></label>
     <label>Message for passengers<textarea name="note" rows="3"><%= f.note||'' %></textarea></label>
-    <label class="chk"><input type="checkbox" name="instant" <%= f.instant?'checked':'' %>> Instant booking (no approval needed)</label>
+    <p class="muted">Passengers will send a booking request. You can accept or decline each request from My rides.</p>
     <button class="btn">Publish ride</button>
   </form>
 </section>

@@ -7,7 +7,7 @@
       <h3>Driver</h3><p><%= ride.driver.name %></p>
       <h3>Car</h3><p><%= ride.car || 'Not provided' %></p>
       <h3>Message from the driver</h3><p><%= ride.note || '-' %></p>
-      <h3>Booking type</h3><p><%= ride.instant ? 'Instant booking' : 'Driver approval required' %></p>
+      <h3>Booking</h3><p>Driver approval required</p>
     </div>
     <form class="book" method="post" action="/ride/<%= ride.id %>/book">
       <div class="big">₹<%= ride.price %> <small>per seat</small></div>
@@ -16,7 +16,7 @@
       <% if (ride.left > 0) { %>
         <label>Seats<select name="seats" required><% for (let i=1;i<=ride.left;i++){ %><option value="<%= i %>"><%= i %></option><% } %></select></label>
         <p class="muted">A <%= fee*100 %>% service fee is added at checkout.</p>
-        <button class="btn block"><%= ride.instant ? 'Book now' : 'Send request' %></button>
+        <button class="btn block">Send booking request</button>
       <% } else { %><p class="err">This ride is full.</p><% } %>
     </form>
   </div>

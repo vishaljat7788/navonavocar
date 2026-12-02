@@ -13,6 +13,7 @@ const UPLOAD_DIR = process.env.VERCEL
   ? path.join('/tmp', 'navonavocar-uploads')
   : path.join(__dirname, 'public', 'uploads');
 const SERVICE_FEE = 0.1;
+const SESSION_MAX_AGE = 24 * 60 * 60;
 let mongoClient;
 let mongoDb;
 
@@ -120,19 +121,21 @@ app.use(async (req, res, next) => {
   }
   // Keep the session in a signed, HttpOnly cookie. An in-memory session map
   // loses every login between Vercel serverless invocations.
-  const [sessionUserId, sessionSignature] = (c.sid || '').split('.');
+  const [sessionUserId, issuedAtText, sessionSignature] = (c.sid || '').split('.');
   const sessionUser = req.db.users.find(u => u.id === sessionUserId);
-  const expectedSignature = sessionUser && crypto.createHmac('sha256', sessionUser.pass).update(sessionUser.id).digest('hex');
+  const issuedAt = Number(issuedAtText);
+  const expectedSignature = sessionUser && crypto.createHmac('sha256', sessionUser.pass).update(`${sessionUser.id}.${issuedAtText}`).digest('hex');
   const supplied = Buffer.from(sessionSignature || '');
   const expected = Buffer.from(expectedSignature || '');
-  req.user = sessionUser && supplied.length === expected.length && expected.length > 0 &&
+  req.user = sessionUser && Number.isInteger(issuedAt) && issuedAt <= Math.floor(Date.now() / 1000) &&
+    Math.floor(Date.now() / 1000) - issuedAt < SESSION_MAX_AGE && supplied.length === expected.length && expected.length > 0 &&
     crypto.timingSafeEqual(supplied, expected) ? sessionUser : null;
   res.locals.user = req.user; res.locals.states = req.db.states; res.locals.districts = req.db.districts; res.locals.today = new Date().toISOString().slice(0, 10);
   res.locals.fee = SERVICE_FEE; res.locals.v = {}; res.locals.q = {}; res.locals.error = null; res.locals.alertError = null; res.locals.alertValue = null; res.locals.path = req.path;
   next();
 });
 const need = (req, res, next) => req.user ? next() : res.redirect('/login?next=' + encodeURIComponent(req.originalUrl));
-const withSeatsLeft = (db, r) => ({ ...r, left: r.seats - db.bookings.filter(b => b.rideId === r.id && b.status === 'confirmed').reduce((a, b) => a + b.seats, 0), driver: db.users.find(u => u.id === r.driverId) });
+const withSeatsLeft = (db, r) => ({ ...r, left: r.seats - db.bookings.filter(b => b.rideId === r.id && ['pending', 'confirmed'].includes(b.status)).reduce((a, b) => a + b.seats, 0), driver: db.users.find(u => u.id === r.driverId) });
 const validRideLocations = (db, r) => db.districts.some(d => d.name === r.fromDistrict && d.state === r.fromState) && db.districts.some(d => d.name === r.toDistrict && d.state === r.toState);
 const getHomeRoutes = db => [...new Map(db.rides.filter(r => validRideLocations(db, r)).map(r => [r.from + r.to, r])).values()].slice(0, 6);
 
@@ -177,7 +180,7 @@ app.post('/ride/:id/book', need, async (req, res) => {
   if (!Number.isInteger(n) || n < 1) return res.redirect(`/ride/${r.id}?error=Choose a valid number of seats`);
   if (n > left) return res.redirect(`/ride/${r.id}?error=Only ${left} seat(s) left`);
   const total = Math.round(r.price * n * (1 + SERVICE_FEE));
-  req.db.bookings.push({ id: uid('b'), rideId: r.id, userId: req.user.id, seats: n, total, status: r.instant ? 'confirmed' : 'pending', createdAt: Date.now() });
+  req.db.bookings.push({ id: uid('b'), rideId: r.id, userId: req.user.id, seats: n, total, status: 'pending', createdAt: Date.now() });
   await save(req.db); res.redirect('/my-rides');
 });
 
@@ -188,7 +191,15 @@ app.post('/booking/:id/cancel', need, async (req, res) => {
 
 app.post('/booking/:id/:action(accept|decline)', need, async (req, res) => {
   const b = req.db.bookings.find(x => x.id === req.params.id); const r = b && req.db.rides.find(x => x.id === b.rideId);
-  if (b && r && r.driverId === req.user.id) { b.status = req.params.action === 'accept' ? 'confirmed' : 'declined'; await save(req.db); } res.redirect('/my-rides');
+  if (b && r && r.driverId === req.user.id && b.status === 'pending') {
+    if (req.params.action === 'accept') {
+      const occupied = req.db.bookings.filter(x => x.rideId === r.id && x.id !== b.id && ['pending', 'confirmed'].includes(x.status)).reduce((sum, x) => sum + x.seats, 0);
+      if (occupied + b.seats > r.seats) { b.status = 'declined'; b.declineReason = 'No seats left'; }
+      else b.status = 'confirmed';
+    } else b.status = 'declined';
+    await save(req.db);
+  }
+  res.redirect('/my-rides');
 });
 
 app.get('/offer', need, (req, res) => res.render('offer', { states: req.db.states, districts: req.db.districts, today: res.locals.today }));
@@ -277,8 +288,9 @@ app.post('/login', (req, res) => {
 });
 app.get('/logout', (req, res) => { res.setHeader('Set-Cookie', 'sid=; Path=/; Max-Age=0'); res.redirect('/'); });
 function login(res, u) {
-  const signature = crypto.createHmac('sha256', u.pass).update(u.id).digest('hex');
-  res.setHeader('Set-Cookie', `sid=${u.id}.${signature}; Path=/; HttpOnly; SameSite=Lax; Max-Age=604800${process.env.VERCEL ? '; Secure' : ''}`);
+  const issuedAt = Math.floor(Date.now() / 1000);
+  const signature = crypto.createHmac('sha256', u.pass).update(`${u.id}.${issuedAt}`).digest('hex');
+  res.setHeader('Set-Cookie', `sid=${u.id}.${issuedAt}.${signature}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${SESSION_MAX_AGE}${process.env.VERCEL ? '; Secure' : ''}`);
 }
 
 app.use((req, res) => res.status(404).render('message', { title: '404', text: 'This page could not be found.' }));

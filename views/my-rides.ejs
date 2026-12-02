@@ -14,18 +14,19 @@
     </div>
   <% }) %>
 
-  <h2 class="mt">Rides I published</h2>
+  <h2 class="mt">Rides I published · booking requests</h2>
   <% if (!offered.length) { %><div class="empty"><p>You haven't published any rides yet.</p><a class="btn" href="/offer">Offer a ride</a></div><% } %>
   <% offered.forEach(r => { %>
     <div class="ride static col">
       <div class="row"><div class="path"><span><%= r.from %></span><span><%= r.to %></span></div>
       <div class="meta"><%= r.date %>, <%= r.time %><small><%= r.left %>/<%= r.seats %> seats left</small></div>
       <div class="price">₹<%= r.price %></div></div>
+      <% if (!r.requests.length) { %><p class="muted">No booking requests yet.</p><% } %>
       <% r.requests.forEach(b => { %>
         <div class="req"><span><%= b.passenger.name %> · <%= b.seats %> seat(s)</span><span class="tag <%= b.status %>"><%= b.status %></span>
         <% if (b.status==='pending') { %>
           <form method="post" action="/booking/<%= b.id %>/accept"><button class="btn small">Accept</button></form>
-          <form method="post" action="/booking/<%= b.id %>/decline"><button class="btn small ghost">Decline</button></form>
+          <form method="post" action="/booking/<%= b.id %>/decline"><button class="btn small ghost">Reject</button></form>
         <% } %></div>
       <% }) %>
     </div>

@@ -11,7 +11,7 @@
     <a class="ride" href="/ride/<%= r.id %>">
       <div class="when"><b><%= r.time %></b><small><%= new Date(r.date).toLocaleDateString('en-IN',{day:'numeric',month:'short'}) %></small></div>
       <div class="path"><span><%= r.from %></span><span><%= r.to %></span></div>
-      <div class="meta"><%= r.driver.name %><small><%= r.left %> seat<%= r.left>1?'s':'' %> left<%= r.instant?' · Instant booking':'' %></small></div>
+      <div class="meta"><%= r.driver.name %><small><%= r.left %> seat<%= r.left>1?'s':'' %> left · Driver approval required</small></div>
       <div class="price">₹<%= r.price %><small>per seat</small></div>
     </a>
   <% }) %>

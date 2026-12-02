@@ -14,7 +14,7 @@ Set `MONGODB_URI` in `.env` for local use, or in your hosting provider's environ
 Demo login: `demo@navonavocar.in` / `demo1234`
 
 ## Features
-Search rides, publish rides, book (instant or with approval), cancel, driver accept/decline, ride alerts, sign up / log in, FAQ.
+Search rides, publish rides, request bookings (driver approval required), cancel, driver accept/decline, ride alerts, sign up / log in (24-hour sessions), FAQ.
 
 ## Before going live
 Add a real database (MongoDB/PostgreSQL), HTTPS, CSRF protection, rate limiting, email/SMS and a payment gateway (e.g. Razorpay).
