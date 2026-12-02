@@ -210,7 +210,7 @@ app.get('/search', (req, res) => {
     : !Number.isInteger(passengerCount) || passengerCount < 1 || passengerCount > 6 ? 'Choose between 1 and 6 passengers.'
     : date && (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < res.locals.today) ? 'Choose today or a future departure date.' : null;
   const rides = (validationError ? [] : req.db.rides).map(r => withSeatsLeft(req.db, r))
-    .filter(r => validRideLocations(req.db, r) && (!fromState || r.fromState === fromState) && (!fromDistrict || r.fromDistrict === fromDistrict) &&
+    .filter(r => !!r.driver && validRideLocations(req.db, r) && (!fromState || r.fromState === fromState) && (!fromDistrict || r.fromDistrict === fromDistrict) &&
       (!toState || r.toState === toState) && (!toDistrict || r.toDistrict === toDistrict) &&
       has(r.from, from) && has(r.to, to) && (!date || r.date === date) && r.left >= Number(seats) && r.date >= res.locals.today && departureTime(r) > Date.now() &&
       (!req.user || r.driverId !== req.user.id) && !getActiveRide(req.db, r.driverId))
@@ -219,7 +219,8 @@ app.get('/search', (req, res) => {
 });
 
 app.get('/ride/:id', (req, res) => {
-  const r = req.db.rides.find(x => x.id === req.params.id); if (!r) return res.status(404).render('message', { title: 'Ride not found', text: 'This ride has been removed or does not exist.' });
+  const r = req.db.rides.find(x => x.id === req.params.id);
+  if (!r || !req.db.users.some(user => user.id === r.driverId)) return res.status(404).render('message', { title: 'Ride not found', text: 'This ride has been removed or does not exist.' });
   res.render('ride', { ride: withSeatsLeft(req.db, r), error: req.query.error || null,
     driverActive: !!getActiveRide(req.db, r.driverId), rideDeparted: departureTime(r) <= Date.now() });
 });
