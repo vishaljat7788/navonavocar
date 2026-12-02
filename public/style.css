@@ -103,23 +103,24 @@ a.ride:hover{border-color:var(--ink)}
 .contact-avatar-fallback{display:grid;place-items:center;background:var(--ink);color:#fff;font-weight:700;font-size:1.2rem}
 .req form{margin:0}
 .tag{display:inline-block;font-size:.78rem;padding:2px 10px;border-radius:99px;background:#eee;font-weight:600;text-transform:capitalize}
-.tag.confirmed{background:#d9f2e6;color:var(--ok)}.tag.pending{background:#fff0d1}.tag.cancelled,.tag.declined{background:#f8dcdc;color:var(--bad)}
+.tag.confirmed{background:#d9f2e6;color:var(--ok)}.tag.pending{background:#fff0d1}.tag.in_progress{background:#e4edff;color:#315b9f}.tag.completed{background:#e2eee8;color:#396a52}.tag.scheduled{background:#eef0f7;color:var(--ink)}.tag.cancelled,.tag.declined{background:#f8dcdc;color:var(--bad)}
 .rides-dashboard{padding-top:42px!important}
 .rides-dashboard__heading{display:flex;align-items:flex-end;justify-content:space-between;gap:22px;margin-bottom:24px;padding:26px 28px;background:var(--ink);color:#fff;border-radius:20px;position:relative;overflow:hidden}
 .rides-dashboard__heading:after{content:"";position:absolute;width:210px;height:210px;border:1px solid rgba(255,255,255,.12);border-radius:50%;right:7%;top:-145px;box-shadow:0 0 0 24px rgba(255,255,255,.035),0 0 0 48px rgba(255,255,255,.025)}
 .rides-dashboard__heading>div,.rides-dashboard__heading>.btn{position:relative;z-index:1}.rides-dashboard__heading h1{margin:4px 0 6px}.rides-dashboard__heading p{margin:0;color:#d4d6ea}.rides-dashboard__heading .btn{flex:0 0 auto}
 .section-kicker{font-size:.7rem;letter-spacing:.12em;font-weight:800;color:#888ba5}.rides-dashboard__heading .section-kicker{color:#ffc66d}
-.rides-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:34px}
+.rides-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-bottom:34px}
 .rides-stat{display:grid;gap:3px;padding:16px 18px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 5px 18px rgba(28,33,80,.035)}
 .rides-stat>span{font-size:.8rem;color:var(--mute);font-weight:600}.rides-stat strong{font:800 1.8rem 'Sora',system-ui,sans-serif}.rides-stat small{font-size:.77rem;color:var(--mute)}
-.rides-stat--pending{border-top:3px solid #f0b644}.rides-stat--confirmed{border-top:3px solid var(--ok)}.rides-stat--cancelled{border-top:3px solid #c87878}
+.rides-stat--pending{border-top:3px solid #f0b644}.rides-stat--confirmed{border-top:3px solid var(--ok)}.rides-stat--in_progress{border-top:3px solid #5680cc}.rides-stat--completed{border-top:3px solid #6e8d7e}.rides-stat--cancelled{border-top:3px solid #c87878}
 .rides-section-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:0 0 12px}.rides-section-heading h2{margin:2px 0 0}.rides-section-heading>a{font-weight:600;text-decoration:none;font-size:.9rem}.rides-section-heading>a:hover{text-decoration:underline}
 .booking-groups{display:grid;gap:12px}.booking-group{margin:0;background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:0 5px 18px rgba(28,33,80,.035)}
 .booking-group__head{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--line)}.booking-group__head>div{display:flex;align-items:center;gap:10px}.booking-group h3{font-size:.98rem;margin:0}.booking-count{display:grid;place-items:center;min-width:28px;height:28px;padding:0 8px;background:var(--paper);border-radius:99px;font:700 .82rem 'Sora',system-ui,sans-serif}
-.status-dot{width:9px;height:9px;border-radius:50%;background:#e6b34e}.booking-group--confirmed .status-dot{background:var(--ok)}.booking-group--cancelled .status-dot{background:#c87878}
+.status-dot{width:9px;height:9px;border-radius:50%;background:#e6b34e}.booking-group--confirmed .status-dot{background:var(--ok)}.booking-group--in_progress .status-dot{background:#5680cc}.booking-group--completed .status-dot{background:#6e8d7e}.booking-group--cancelled .status-dot{background:#c87878}
 .booking-group__list{padding:14px 18px}.booking-group__list:empty{display:none}.booking-empty{display:flex;align-items:center;gap:12px;padding:4px 2px;color:var(--mute)}.booking-empty__icon{width:34px;height:34px;display:grid;place-items:center;border-radius:10px;background:var(--paper);color:var(--ink);font-size:1.3rem;font-weight:700}.booking-empty p{margin:0;color:var(--ink);font-weight:600}.booking-empty small{margin-left:auto;font-size:.8rem}
 .booking-start{display:flex;align-items:center;gap:14px;padding:16px;background:#fff;border:1px dashed #c9c7bd;border-radius:14px}.booking-start>span{width:38px;height:38px;display:grid;place-items:center;flex:0 0 38px;border-radius:12px;background:#fff0d1;color:#8e5a00;font-size:1.3rem;font-weight:700}.booking-start>div{flex:1}.booking-start strong{font-family:'Sora',system-ui,sans-serif;font-size:.9rem}.booking-start p{margin:2px 0 0;color:var(--mute);font-size:.86rem}.booking-start .btn{flex:0 0 auto}
 .booking-card{background:var(--paper);border-color:#eeece5;box-shadow:none}.booking-card .meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.booking-card .contact-profile{padding:10px 0 0;border-top:1px solid var(--line)}.rides-section-heading--offered{margin-top:42px}
+.ride-driver-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}.ride-driver-actions form{margin:0}.ride-driver-actions .btn{width:auto}
 .confirm-dialog{width:min(92vw,440px);padding:28px;border:1px solid var(--line);border-radius:20px;color:var(--ink);background:#fff;box-shadow:0 24px 80px rgba(16,20,55,.24);text-align:center}
 .confirm-dialog::backdrop{background:rgba(18,22,52,.55);backdrop-filter:blur(3px)}
 .confirm-dialog__icon{width:48px;height:48px;margin:0 auto 14px;display:grid;place-items:center;border-radius:50%;background:#fff0d1;color:#885300;font-family:'Sora',system-ui,sans-serif;font-weight:800;font-size:1.4rem}
@@ -202,7 +203,7 @@ a.ride:hover{border-color:var(--ink)}
 }
 @media(max-width:520px){
  .rides-dashboard__heading{align-items:flex-start;flex-direction:column;padding:22px 20px}.rides-dashboard__heading>.btn{width:100%}
- .rides-stats{gap:7px}.rides-stat{padding:12px 10px}.rides-stat>span{font-size:.7rem}.rides-stat strong{font-size:1.45rem}.rides-stat small{font-size:.68rem;line-height:1.25}
+ .rides-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.rides-stat{padding:12px 10px}.rides-stat>span{font-size:.7rem}.rides-stat strong{font-size:1.45rem}.rides-stat small{font-size:.68rem;line-height:1.25}
  .booking-group__head,.booking-group__list{padding-inline:13px}.booking-empty{flex-wrap:wrap}.booking-empty small{width:100%;margin-left:46px;margin-top:-10px}
  .booking-start{align-items:flex-start;flex-wrap:wrap}.booking-start>div{min-width:calc(100% - 56px)}.booking-start .btn{width:100%}
  .rides-section-heading{align-items:flex-start}.rides-section-heading>a{font-size:.8rem;white-space:nowrap}

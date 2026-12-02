@@ -237,8 +237,8 @@
             if (!status || status.textContent === booking.status) return;
             status.className = 'tag ' + booking.status;
             status.textContent = booking.status;
-            var group = booking.status === 'pending' ? 'pending'
-              : booking.status === 'confirmed' ? 'confirmed' : 'cancelled';
+            var group = ['pending', 'confirmed', 'in_progress', 'completed'].includes(booking.status)
+              ? booking.status : 'cancelled';
             var destination = document.querySelector('[data-booking-list="' + group + '"]');
             var previous = card.parentElement;
             if (destination && previous !== destination) destination.appendChild(card);

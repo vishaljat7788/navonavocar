@@ -24,8 +24,10 @@
       <% if (error) { %><p class="err"><%= error %></p><% } %>
       <% if (user && user.id === ride.driverId) { %>
         <p class="err">You published this ride. You cannot book your own ride.</p>
-      <% } else if (activeRide) { %>
-        <p class="err">Finish your current ride before booking another.</p>
+      <% } else if (bookingBlocker) { %>
+        <p class="err">You already have a pending or active booking. Complete, cancel, or wait for it to be rejected before booking another ride.</p>
+      <% } else if (ride.status==='in_progress' || ride.status==='completed') { %>
+        <p class="err">This ride is no longer accepting bookings.</p>
       <% } else if (driverActive) { %>
         <p class="err">This driver is currently on a ride and cannot receive new requests.</p>
       <% } else if (rideDeparted) { %>

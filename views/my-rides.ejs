@@ -2,6 +2,8 @@
 <% const statusGroups = [
   { key: 'pending', title: 'Pending rides', statuses: ['pending'], label: 'Waiting for driver approval' },
   { key: 'confirmed', title: 'Confirmed rides', statuses: ['confirmed'], label: 'Ready to travel' },
+  { key: 'in_progress', title: 'Rides in progress', statuses: ['in_progress'], label: 'Currently underway' },
+  { key: 'completed', title: 'Completed rides', statuses: ['completed'], label: 'Journey finished' },
   { key: 'cancelled', title: 'Cancelled / rejected', statuses: ['cancelled', 'declined'], label: 'Past requests' }
 ]; %>
 <section class="wrap narrow rides-dashboard">
@@ -45,6 +47,14 @@
       <div class="row"><div class="path"><span><%= r.from %></span><span><%= r.to %></span></div>
       <div class="meta"><%= r.date %>, <%= r.time %><small><%= r.left %>/<%= r.seats %> seats left</small></div>
       <div class="price">INR <%= r.price %></div></div>
+      <div class="ride-driver-actions">
+        <span class="tag <%= r.status || 'pending' %>"><%= r.status || 'scheduled' %></span>
+        <% if (r.status==='in_progress') { %>
+          <form method="post" action="/ride/<%= r.id %>/complete" data-confirm="Mark this ride as completed?"><button class="btn small">Complete ride</button></form>
+        <% } else if (r.requests.some(b => b.status==='confirmed')) { %>
+          <form method="post" action="/ride/<%= r.id %>/start" data-confirm="Start this ride now?"><button class="btn small">Start ride</button></form>
+        <% } %>
+      </div>
       <div data-ride-requests>
       <% if (!r.requests.length) { %><p class="muted">No booking requests yet.</p><% } %>
       <% r.requests.forEach(b => { %>

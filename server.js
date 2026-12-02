@@ -13,7 +13,6 @@ const UPLOAD_DIR = process.env.VERCEL
   : path.join(__dirname, 'public', 'uploads');
 const SERVICE_FEE = 0.1;
 const SESSION_MAX_AGE = 24 * 60 * 60;
-const RIDE_ACTIVE_HOURS = 12;
 const LEGACY_LOCAL_USER = { id: 'u4dd8b4037f', email: 'vishal@gmail.com' };
 let mongoClient;
 let mongoDb;
@@ -143,26 +142,30 @@ app.use(async (req, res, next) => {
     Math.floor(Date.now() / 1000) - issuedAt < SESSION_MAX_AGE && supplied.length === expected.length && expected.length > 0 &&
     crypto.timingSafeEqual(supplied, expected) ? sessionUser : null;
   res.locals.activeRide = req.user ? getActiveRide(req.db, req.user.id) : null;
+  res.locals.bookingBlocker = req.user ? getBookingBlocker(req.db, req.user.id) : null;
   res.locals.profilePhotoUrl = profilePhotoUrl;
   res.locals.user = req.user; res.locals.states = req.db.states; res.locals.districts = req.db.districts; res.locals.today = new Date().toISOString().slice(0, 10);
   res.locals.fee = SERVICE_FEE; res.locals.v = {}; res.locals.q = {}; res.locals.error = null; res.locals.alertError = null; res.locals.alertValue = null; res.locals.path = req.path;
   next();
 });
 const need = (req, res, next) => req.user ? next() : res.redirect('/login?next=' + encodeURIComponent(req.originalUrl));
-const withSeatsLeft = (db, r) => ({ ...r, left: r.seats - db.bookings.filter(b => b.rideId === r.id && ['pending', 'confirmed'].includes(b.status)).reduce((a, b) => a + b.seats, 0), driver: db.users.find(u => u.id === r.driverId) });
+const withSeatsLeft = (db, r) => ({ ...r, left: r.seats - db.bookings.filter(b => b.rideId === r.id && ['pending', 'confirmed', 'in_progress'].includes(b.status)).reduce((a, b) => a + b.seats, 0), driver: db.users.find(u => u.id === r.driverId) });
 function departureTime(ride) {
   const timestamp = new Date(`${ride.date}T${ride.time}:00+05:30`).getTime();
   return Number.isFinite(timestamp) ? timestamp : 0;
 }
 function rideIsInProgress(ride, now = Date.now()) {
-  const start = departureTime(ride);
-  return start > 0 && now >= start && now < start + RIDE_ACTIVE_HOURS * 60 * 60 * 1000;
+  return ride.status === 'in_progress';
 }
 function getActiveRide(db, userId) {
-  const booked = db.bookings.filter(b => b.userId === userId && b.status === 'confirmed')
+  const booked = db.bookings.filter(b => b.userId === userId && b.status === 'in_progress')
     .map(b => db.rides.find(r => r.id === b.rideId)).filter(Boolean);
   const offered = db.rides.filter(r => r.driverId === userId);
   return booked.concat(offered).find(ride => rideIsInProgress(ride)) || null;
+}
+function getBookingBlocker(db, userId, exceptBookingId = null) {
+  return db.bookings.find(b => b.userId === userId && b.id !== exceptBookingId &&
+    ['pending', 'confirmed', 'in_progress'].includes(b.status)) || null;
 }
 function profilePhotoUrl(profile) {
   if (!profile || !profile.photo) return null;
@@ -213,7 +216,7 @@ app.get('/search', (req, res) => {
     .filter(r => !!r.driver && validRideLocations(req.db, r) && (!fromState || r.fromState === fromState) && (!fromDistrict || r.fromDistrict === fromDistrict) &&
       (!toState || r.toState === toState) && (!toDistrict || r.toDistrict === toDistrict) &&
       has(r.from, from) && has(r.to, to) && (!date || r.date === date) && r.left >= Number(seats) && r.date >= res.locals.today && departureTime(r) > Date.now() &&
-      (!req.user || r.driverId !== req.user.id) && !getActiveRide(req.db, r.driverId))
+      (!req.user || r.driverId !== req.user.id) && !['in_progress', 'completed'].includes(r.status) && !getActiveRide(req.db, r.driverId))
     .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
   res.render('search', { rides, states: req.db.states, districts: req.db.districts, validationError, q: { from, to, fromState, fromDistrict, toState, toDistrict, date, seats } });
 });
@@ -228,8 +231,9 @@ app.get('/ride/:id', (req, res) => {
 app.post('/ride/:id/book', need, async (req, res) => {
   const r = req.db.rides.find(x => x.id === req.params.id); if (!r) return res.redirect('/');
   if (r.driverId === req.user.id) return res.redirect(`/ride/${r.id}?error=You can't book your own ride`);
+  if (['in_progress', 'completed'].includes(r.status)) return res.redirect(`/ride/${r.id}?error=This ride is no longer accepting bookings`);
   if (departureTime(r) <= Date.now()) return res.redirect(`/ride/${r.id}?error=This ride has already departed`);
-  if (getActiveRide(req.db, req.user.id)) return res.redirect(`/ride/${r.id}?error=Finish your current ride before booking another`);
+  if (getBookingBlocker(req.db, req.user.id)) return res.redirect(`/ride/${r.id}?error=Complete, cancel, or wait for your existing booking before booking another`);
   if (getActiveRide(req.db, r.driverId)) return res.redirect(`/ride/${r.id}?error=This driver is currently on another ride and cannot receive requests`);
   const n = Number(req.body.seats); const left = withSeatsLeft(req.db, r).left;
   if (!Number.isInteger(n) || n < 1) return res.redirect(`/ride/${r.id}?error=Choose a valid number of seats`);
@@ -241,20 +245,52 @@ app.post('/ride/:id/book', need, async (req, res) => {
 
 app.post('/booking/:id/cancel', need, async (req, res) => {
   const b = req.db.bookings.find(x => x.id === req.params.id && x.userId === req.user.id);
-  if (b) { b.status = 'cancelled'; await save(req.db); } res.redirect('/my-rides');
+  if (b && ['pending', 'confirmed'].includes(b.status)) { b.status = 'cancelled'; b.cancelledAt = Date.now(); await save(req.db); }
+  res.redirect('/my-rides');
 });
 
 app.post('/booking/:id/:action(accept|decline)', need, async (req, res) => {
   const b = req.db.bookings.find(x => x.id === req.params.id); const r = b && req.db.rides.find(x => x.id === b.rideId);
   if (b && r && r.driverId === req.user.id && b.status === 'pending') {
     if (req.params.action === 'accept') {
-      const passengerActive = getActiveRide(req.db, b.userId);
+      const passengerActive = getBookingBlocker(req.db, b.userId, b.id);
       const driverActive = getActiveRide(req.db, req.user.id);
-      const occupied = req.db.bookings.filter(x => x.rideId === r.id && x.id !== b.id && ['pending', 'confirmed'].includes(x.status)).reduce((sum, x) => sum + x.seats, 0);
-      if (passengerActive || driverActive) { b.status = 'declined'; b.declineReason = 'A rider is currently on another ride'; }
+      const occupied = req.db.bookings.filter(x => x.rideId === r.id && x.id !== b.id && ['pending', 'confirmed', 'in_progress'].includes(x.status)).reduce((sum, x) => sum + x.seats, 0);
+      if (departureTime(r) <= Date.now()) { b.status = 'declined'; b.declineReason = 'Ride has already departed'; }
+      else if (passengerActive || driverActive) { b.status = 'declined'; b.declineReason = 'A rider is currently on another ride'; }
       else if (occupied + b.seats > r.seats) { b.status = 'declined'; b.declineReason = 'No seats left'; }
       else b.status = 'confirmed';
     } else b.status = 'declined';
+    await save(req.db);
+  }
+  res.redirect('/my-rides');
+});
+
+app.post('/ride/:id/start', need, async (req, res) => {
+  const ride = req.db.rides.find(r => r.id === req.params.id && r.driverId === req.user.id);
+  if (ride && ride.status !== 'in_progress' && ride.status !== 'completed') {
+    const confirmed = req.db.bookings.filter(b => b.rideId === ride.id && b.status === 'confirmed');
+    if (confirmed.length) {
+      ride.status = 'in_progress';
+      ride.startedAt = Date.now();
+      confirmed.forEach(b => { b.status = 'in_progress'; });
+      req.db.bookings.filter(b => b.rideId === ride.id && b.status === 'pending').forEach(b => {
+        b.status = 'declined'; b.declineReason = 'Ride has started';
+      });
+      await save(req.db);
+    }
+  }
+  res.redirect('/my-rides');
+});
+
+app.post('/ride/:id/complete', need, async (req, res) => {
+  const ride = req.db.rides.find(r => r.id === req.params.id && r.driverId === req.user.id);
+  if (ride && ride.status === 'in_progress') {
+    ride.status = 'completed';
+    ride.completedAt = Date.now();
+    req.db.bookings.filter(b => b.rideId === ride.id && b.status === 'in_progress').forEach(b => {
+      b.status = 'completed'; b.completedAt = ride.completedAt;
+    });
     await save(req.db);
   }
   res.redirect('/my-rides');
@@ -276,7 +312,7 @@ app.post('/offer', need, async (req, res) => {
   if (offerError)
     return res.status(400).render('offer', { states: req.db.states, districts: req.db.districts, today: res.locals.today, error: offerError, q: req.body });
   const ride = { id: uid('r'), driverId: req.user.id, from: `${fromLocation.name}, ${fromLocation.state}`, to: `${toLocation.name}, ${toLocation.state}`,
-    fromState, fromDistrict, toState, toDistrict, date, time, price: Number(price), seats: seatCount, car: car || '', note: note || '', instant: !!instant };
+    fromState, fromDistrict, toState, toDistrict, date, time, price: Number(price), seats: seatCount, car: car || '', note: note || '', instant: !!instant, status: 'scheduled' };
   req.db.rides.push(ride);
   req.db.alerts.filter(a => a.from.toLowerCase() === ride.from.toLowerCase() && a.to.toLowerCase() === ride.to.toLowerCase())
     .forEach(a => console.log(`[ALERT] ${a.email}: new ride ${ride.from} -> ${ride.to}`));
