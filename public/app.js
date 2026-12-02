@@ -75,7 +75,12 @@
     }
     function validationMessage(field) {
       var validity = field.validity;
-      if (validity.valueMissing) return 'This field is required.';
+      var label = field.closest('label');
+      var fieldName = label ? Array.prototype.filter.call(label.childNodes, function (node) { return node.nodeType === 3; })
+        .map(function (node) { return node.textContent.trim(); }).filter(Boolean).join(' ') : '';
+      if (!fieldName) fieldName = (field.name || field.getAttribute('aria-label') || field.placeholder || 'This field')
+        .replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[_-]+/g, ' ').replace(/^\w/, function (letter) { return letter.toUpperCase(); });
+      if (validity.valueMissing) return fieldName + ' is required.';
       if (validity.typeMismatch) return field.type === 'email' ? 'Enter a valid email address.' : 'Enter a valid value.';
       if (validity.patternMismatch) return field.name === 'phone' ? 'Enter exactly 10 digits.' : 'Use the required format.';
       if (validity.tooShort) return 'Enter at least ' + field.minLength + ' characters.';

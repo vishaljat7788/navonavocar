@@ -14,7 +14,7 @@
       <label>Price per seat (₹)<input type="number" name="price" min="1" required value="<%= f.price||'' %>"></label>
       <label>Empty seats<input type="number" name="seats" min="1" max="8" required value="<%= f.seats||3 %>"></label>
     </div>
-    <label>Car (model, colour)<input name="car" value="<%= f.car||'' %>"></label>
+    <label>Car (model, colour)<input name="car" required value="<%= f.car||'' %>" placeholder="e.g. Maruti Swift, white"></label>
     <label>Message for passengers<textarea name="note" rows="3"><%= f.note||'' %></textarea></label>
     <p class="muted">Passengers will send a booking request. You can accept or decline each request from My rides.</p>
     <button class="btn">Publish ride</button>

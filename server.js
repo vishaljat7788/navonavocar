@@ -11,7 +11,6 @@ const PORT = process.env.PORT || 3000;
 const UPLOAD_DIR = process.env.VERCEL
   ? path.join('/tmp', 'navonavocar-uploads')
   : path.join(__dirname, 'public', 'uploads');
-const SERVICE_FEE = 0.1;
 const SESSION_MAX_AGE = 24 * 60 * 60;
 const LEGACY_LOCAL_USER = { id: 'u4dd8b4037f', email: 'vishal@gmail.com' };
 let mongoClient;
@@ -145,7 +144,7 @@ app.use(async (req, res, next) => {
   res.locals.bookingBlocker = req.user ? getBookingBlocker(req.db, req.user.id) : null;
   res.locals.profilePhotoUrl = profilePhotoUrl;
   res.locals.user = req.user; res.locals.states = req.db.states; res.locals.districts = req.db.districts; res.locals.today = new Date().toISOString().slice(0, 10);
-  res.locals.fee = SERVICE_FEE; res.locals.v = {}; res.locals.q = {}; res.locals.error = null; res.locals.alertError = null; res.locals.alertValue = null; res.locals.path = req.path;
+  res.locals.v = {}; res.locals.q = {}; res.locals.error = null; res.locals.alertError = null; res.locals.alertValue = null; res.locals.path = req.path;
   next();
 });
 const need = (req, res, next) => req.user ? next() : res.redirect('/login?next=' + encodeURIComponent(req.originalUrl));
@@ -238,7 +237,7 @@ app.post('/ride/:id/book', need, async (req, res) => {
   const n = Number(req.body.seats); const left = withSeatsLeft(req.db, r).left;
   if (!Number.isInteger(n) || n < 1) return res.redirect(`/ride/${r.id}?error=Choose a valid number of seats`);
   if (n > left) return res.redirect(`/ride/${r.id}?error=Only ${left} seat(s) left`);
-  const total = Math.round(r.price * n * (1 + SERVICE_FEE));
+  const total = r.price * n;
   req.db.bookings.push({ id: uid('b'), rideId: r.id, userId: req.user.id, seats: n, total, status: 'pending', createdAt: Date.now() });
   await save(req.db); res.redirect('/my-rides');
 });
@@ -308,11 +307,12 @@ app.post('/offer', need, async (req, res) => {
     : !/^([01]\d|2[0-3]):[0-5]\d$/.test(time || '') ? 'Choose a valid departure time.'
     : !Number.isFinite(Number(price)) || Number(price) <= 0 ? 'Price must be greater than zero.'
     : !Number.isInteger(seatCount) || seatCount < 1 || seatCount > 8 ? 'Choose between 1 and 8 empty seats.'
-    : (car || '').length > 100 || (note || '').length > 1000 ? 'Car details must be under 100 characters and the message under 1000 characters.' : null;
+    : !(car || '').trim() ? 'Enter the car model and colour.'
+    : car.length > 100 || (note || '').length > 1000 ? 'Car details must be under 100 characters and the message under 1000 characters.' : null;
   if (offerError)
     return res.status(400).render('offer', { states: req.db.states, districts: req.db.districts, today: res.locals.today, error: offerError, q: req.body });
   const ride = { id: uid('r'), driverId: req.user.id, from: `${fromLocation.name}, ${fromLocation.state}`, to: `${toLocation.name}, ${toLocation.state}`,
-    fromState, fromDistrict, toState, toDistrict, date, time, price: Number(price), seats: seatCount, car: car || '', note: note || '', instant: !!instant, status: 'scheduled' };
+    fromState, fromDistrict, toState, toDistrict, date, time, price: Number(price), seats: seatCount, car: car.trim(), note: note || '', instant: !!instant, status: 'scheduled' };
   req.db.rides.push(ride);
   req.db.alerts.filter(a => a.from.toLowerCase() === ride.from.toLowerCase() && a.to.toLowerCase() === ride.to.toLowerCase())
     .forEach(a => console.log(`[ALERT] ${a.email}: new ride ${ride.from} -> ${ride.to}`));

@@ -32,7 +32,6 @@
         <p class="err">This ride has already departed.</p>
       <% } else if (ride.left > 0) { %>
         <label>Seats<select name="seats" required><% for (let i=1;i<=ride.left;i++){ %><option value="<%= i %>"><%= i %></option><% } %></select></label>
-        <p class="muted">A <%= fee*100 %>% service fee is added at checkout.</p>
         <button class="btn block">Send booking request</button>
       <% } else { %><p class="err">This ride is full.</p><% } %>
     </form><% } %>

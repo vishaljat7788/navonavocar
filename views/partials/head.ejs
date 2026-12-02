@@ -34,8 +34,10 @@
             <div><dt>Email</dt><dd><%= user.email %></dd></div>
             <div><dt>Phone</dt><dd><%= user.phone || 'Not provided' %></dd></div>
           </dl>
-          <a href="/history" class="btn small ghost profile-logout">History</a>
-          <a href="/logout" class="btn small ghost profile-logout">Log out</a>
+          <div class="profile-card__actions">
+            <a href="/history" class="btn small ghost">History</a>
+            <a href="/logout" class="btn small ghost">Log out</a>
+          </div>
         </div>
       </details>
     <% } else { %>
