@@ -279,10 +279,8 @@ app.post('/register', async (req, res) => {
         const isWebp = bytes.toString('ascii', 0, 4) === 'RIFF' && bytes.toString('ascii', 8, 12) === 'WEBP';
         if (!(isPng && ext === 'png') && !(isJpg && ext === 'jpg') && !(isWebp && ext === 'webp')) bad = 'The selected file is not a valid image.';
         else {
-          const filename = `profile-${crypto.randomBytes(12).toString('hex')}.${ext}`;
-          fs.mkdirSync(UPLOAD_DIR, { recursive: true });
-          fs.writeFileSync(path.join(UPLOAD_DIR, filename), bytes);
-          photo = `/uploads/${filename}`;
+          const mime = ext === 'jpg' ? 'jpeg' : ext;
+          photo = `data:image/${mime};base64,${bytes.toString('base64')}`;
         }
       }
     }

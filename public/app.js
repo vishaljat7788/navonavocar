@@ -8,6 +8,18 @@
       btn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
     });
   }
+  document.querySelectorAll('[data-profile-image]').forEach(function (image) {
+    image.addEventListener('error', function () {
+      image.hidden = true;
+      var fallback = image.nextElementSibling;
+      if (fallback && fallback.hasAttribute('data-profile-fallback')) fallback.hidden = false;
+    });
+  });
+  document.querySelectorAll('.profile-menu').forEach(function (menu) {
+    document.addEventListener('click', function (event) {
+      if (!menu.contains(event.target)) menu.open = false;
+    });
+  });
   document.querySelectorAll('.pw-toggle').forEach(function (t) {
     t.addEventListener('click', function () {
       var input = t.parentNode.querySelector('input');
