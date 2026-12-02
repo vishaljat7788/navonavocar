@@ -1,7 +1,6 @@
 <%- include('partials/head') %>
 <% const statusGroups = [
-  { key: 'pending', title: 'Waiting for acceptance', statuses: ['pending'], label: 'Waiting for driver response', emptyText: 'No rides waiting for acceptance' },
-  { key: 'in_progress', title: 'Confirmed & started rides', statuses: ['confirmed', 'in_progress'], label: 'Accepted or currently active rides', emptyText: 'No confirmed or started rides' }
+  { key: 'current', title: 'Current rides', statuses: ['pending', 'confirmed', 'in_progress'], label: 'Waiting for acceptance, confirmed, or started', emptyText: 'No current rides' }
 ]; %>
 <section class="wrap narrow rides-dashboard">
   <div class="rides-dashboard__heading">
