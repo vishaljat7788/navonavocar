@@ -1,40 +1,80 @@
 <%- include('partials/head') %>
-<section class="wrap narrow">
-  <h1><%= ride.from %> &rarr; <%= ride.to %></h1>
-  <p class="lead"><%= new Date(ride.date).toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'}) %>, <%= ride.time %> </p>
-  <div class="detail">
-    <div>
-      <h3>Driver</h3>
-      <div class="contact-profile">
-        <% if (user && profilePhotoUrl(ride.driver)) { %><img src="<%= profilePhotoUrl(ride.driver) %>" alt="<%= ride.driver.name %>" class="contact-avatar"><% } else { %><span class="contact-avatar contact-avatar-fallback"><%= ride.driver.name.charAt(0).toUpperCase() %></span><% } %>
-        <div><strong><%= ride.driver.name %></strong>
-          <% if (user && user.id !== ride.driverId) { %>
-            <a href="mailto:<%= ride.driver.email %>"><%= ride.driver.email %></a>
-            <% if (ride.driver.phone) { %><a href="tel:<%= ride.driver.phone %>"><%= ride.driver.phone %></a><% } %>
-          <% } else if (!user) { %><small>Log in to view contact details</small><% } %>
+<section class="wrap ride-details-page">
+  <h1 class="ride-details-title">Ride details</h1>
+  <div class="ride-details-layout">
+    <div class="ride-details-main">
+      <article class="ride-info-card route-card">
+        <h2>Route</h2>
+        <div class="route-stop route-stop--start">
+          <div class="route-stop__time"><strong><%= ride.time %></strong><span><%= ride.date %></span></div>
+          <span class="route-stop__marker" aria-hidden="true"></span>
+          <div class="route-stop__place"><strong><%= ride.from %></strong><small>Departure point</small></div>
         </div>
-      </div>
-      <h3>Car</h3><p><%= ride.car || 'Not provided' %></p>
-      <h3>Message from the driver</h3><p><%= ride.note || '-' %></p>
-      <h3>Booking</h3><p>Driver approval required</p>
+        <div class="route-connector" aria-hidden="true"></div>
+        <div class="route-stop route-stop--end">
+          <div class="route-stop__time"><span>Arrive</span></div>
+          <span class="route-stop__marker" aria-hidden="true"></span>
+          <div class="route-stop__place"><strong><%= ride.to %></strong><small>Destination</small></div>
+        </div>
+      </article>
+
+      <article class="ride-info-card driver-card">
+        <div class="ride-driver-profile">
+          <% if (profilePhotoUrl(ride.driver)) { %><img src="<%= profilePhotoUrl(ride.driver) %>" alt="<%= ride.driver.name %>" class="ride-driver-avatar"><% } else { %><span class="ride-driver-avatar ride-driver-avatar--fallback"><%= ride.driver.name.charAt(0).toUpperCase() %></span><% } %>
+          <div><strong><%= ride.driver.name %></strong><small>Driver</small></div>
+          <% if (user && user.id !== ride.driverId) { %><a class="ride-driver-arrow" href="mailto:<%= ride.driver.email %>" aria-label="Contact driver">›</a><% } %>
+        </div>
+        <div class="ride-driver-facts">
+          <div class="ride-fact"><span class="ride-fact-icon" aria-hidden="true">✓</span><span><%= ride.car || 'Car details not provided' %></span></div>
+          <% if (ride.note) { %><div class="ride-fact"><span class="ride-fact-icon" aria-hidden="true">✎</span><span><%= ride.note %></span></div><% } %>
+        </div>
+        <% if (user && user.id !== ride.driverId) { %>
+          <div class="ride-driver-contact"><a href="mailto:<%= ride.driver.email %>"><%= ride.driver.email %></a><% if (ride.driver.phone) { %><a href="tel:<%= ride.driver.phone %>"><%= ride.driver.phone %></a><% } %></div>
+        <% } else if (!user) { %><small class="ride-login-note">Log in to view driver contact details.</small><% } %>
+      </article>
+
+      <% if (user && passengers.length) { %>
+        <article class="ride-info-card passenger-card">
+          <h2>Passengers</h2>
+          <% passengers.forEach(passenger => { %>
+            <div class="ride-passenger">
+              <% if (profilePhotoUrl(passenger.user)) { %><img src="<%= profilePhotoUrl(passenger.user) %>" alt="<%= passenger.user.name %>" class="ride-passenger-avatar"><% } else { %><span class="ride-passenger-avatar ride-driver-avatar--fallback"><%= passenger.user.name.charAt(0).toUpperCase() %></span><% } %>
+              <div><strong><%= passenger.user.name %></strong><small><%= passenger.seats %> seat(s) booked</small></div>
+            </div>
+          <% }) %>
+        </article>
+      <% } %>
     </div>
-    <% if (!user || user.id !== ride.driverId) { %><form class="book" method="post" action="/ride/<%= ride.id %>/book">
-      <div class="big">&#8377;<%= ride.price %> <small>per seat</small></div>
-      <p class="muted"><%= ride.left %> seat<%= ride.left>1?'s':'' %> available</p>
-      <% if (error) { %><p class="err"><%= error %></p><% } %>
-      <% if (bookingBlocker) { %>
-        <p class="err">You already have a pending or active booking. Complete, cancel, or wait for it to be rejected before booking another ride.</p>
-      <% } else if (ride.status==='in_progress' || ride.status==='completed') { %>
-        <p class="err">This ride is no longer accepting bookings.</p>
-      <% } else if (driverActive) { %>
-        <p class="err">This driver is currently on a ride and cannot receive new requests.</p>
-      <% } else if (rideDeparted) { %>
-        <p class="err">This ride has already departed.</p>
-      <% } else if (ride.left > 0) { %>
-        <label>Seats<select name="seats" required><% for (let i=1;i<=ride.left;i++){ %><option value="<%= i %>"><%= i %></option><% } %></select></label>
-        <button class="btn block">Send booking request</button>
-      <% } else { %><p class="err">This ride is full.</p><% } %>
-    </form><% } %>
+
+    <aside class="ride-details-aside">
+      <div class="ride-info-card ride-summary-card">
+        <span class="section-kicker">DEPARTURE</span>
+        <h2><%= new Date(ride.date + 'T00:00:00').toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'}) %></h2>
+        <p class="ride-summary-route"><%= ride.from %><span aria-hidden="true">→</span><%= ride.to %></p>
+        <div class="ride-summary-divider"></div>
+        <div class="ride-summary-fare"><span>Price per seat</span><strong>&#8377;<%= ride.price %></strong></div>
+        <p class="ride-seat-availability"><%= ride.left %> seat<%= ride.left===1?'':'s' %> available</p>
+      </div>
+
+      <% if (!user || user.id !== ride.driverId) { %>
+        <form class="ride-booking-card" method="post" action="/ride/<%= ride.id %>/book">
+          <% if (error) { %><p class="err"><%= error %></p><% } %>
+          <% if (bookingBlocker) { %>
+            <p class="err">You already have a pending or active booking. Complete, cancel, or wait for it to be rejected before booking another ride.</p>
+          <% } else if (ride.status==='in_progress' || ride.status==='completed') { %>
+            <p class="err">This ride is no longer accepting bookings.</p>
+          <% } else if (driverActive) { %>
+            <p class="err">This driver is currently on a ride and cannot receive new requests.</p>
+          <% } else if (rideDeparted) { %>
+            <p class="err">This ride has already departed.</p>
+          <% } else if (ride.left > 0) { %>
+            <label>Passengers<select name="seats" required><% for (let i=1;i<=ride.left;i++){ %><option value="<%= i %>"><%= i %> passenger<%= i===1?'':'s' %></option><% } %></select></label>
+            <button class="btn ride-book-button" type="submit">Book ride</button>
+            <small class="ride-booking-note">Your request will be sent to the driver for approval.</small>
+          <% } else { %><p class="err">This ride is full.</p><% } %>
+        </form>
+      <% } %>
+    </aside>
   </div>
 </section>
 <%- include('partials/foot') %>

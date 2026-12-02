@@ -223,7 +223,9 @@ app.get('/search', (req, res) => {
 app.get('/ride/:id', (req, res) => {
   const r = req.db.rides.find(x => x.id === req.params.id);
   if (!r || !req.db.users.some(user => user.id === r.driverId)) return res.status(404).render('message', { title: 'Ride not found', text: 'This ride has been removed or does not exist.' });
-  res.render('ride', { ride: withSeatsLeft(req.db, r), error: req.query.error || null,
+  const passengers = req.db.bookings.filter(b => b.rideId === r.id && ['confirmed', 'in_progress'].includes(b.status))
+    .map(b => ({ ...b, user: req.db.users.find(u => u.id === b.userId) })).filter(b => b.user);
+  res.render('ride', { ride: withSeatsLeft(req.db, r), passengers, error: req.query.error || null,
     driverActive: !!getActiveRide(req.db, r.driverId), rideDeparted: departureTime(r) <= Date.now() });
 });
 
