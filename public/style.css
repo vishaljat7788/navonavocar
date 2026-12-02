@@ -94,6 +94,7 @@ a.ride:hover{border-color:var(--ink)}
 .ride.static{grid-template-areas:"when meta" "path path" "act act"}
 .ride.static>form .btn{width:100%}
 .ride.col{display:block}
+.published-ride-card{cursor:pointer;transition:border-color .18s,box-shadow .18s}.published-ride-card:hover{border-color:#c9d4ea;box-shadow:0 8px 24px rgba(28,33,80,.09)}.published-ride-card:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 .ride .row{display:grid;grid-template-columns:1fr auto;gap:10px 14px;align-items:center}
 .ride .row .path{grid-column:1/-1}
 .req{display:flex;gap:10px;align-items:center;border-top:1px solid var(--line);margin-top:14px;padding-top:14px;flex-wrap:wrap}

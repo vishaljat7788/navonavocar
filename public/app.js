@@ -20,6 +20,17 @@
       if (!menu.contains(event.target)) menu.open = false;
     });
   });
+  document.querySelectorAll('[data-ride-card-link]').forEach(function (card) {
+    card.addEventListener('click', function (event) {
+      if (event.target.closest('a,button,form,input,select,textarea,summary')) return;
+      window.location.href = card.getAttribute('data-ride-card-link');
+    });
+    card.addEventListener('keydown', function (event) {
+      if (event.target !== card || (event.key !== 'Enter' && event.key !== ' ')) return;
+      event.preventDefault();
+      window.location.href = card.getAttribute('data-ride-card-link');
+    });
+  });
   document.querySelectorAll('.pw-toggle').forEach(function (t) {
     t.addEventListener('click', function () {
       var input = t.parentNode.querySelector('input');

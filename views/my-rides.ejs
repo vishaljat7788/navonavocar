@@ -34,7 +34,7 @@
   <div class="rides-section-heading rides-section-heading--offered"><div><span class="section-kicker">DRIVER</span><h2>Rides I published</h2></div><a href="/offer">Offer a ride</a></div>
   <% if (!offered.length) { %><div class="empty"><p>You haven't published any rides yet.</p><a class="btn" href="/offer">Offer a ride</a></div><% } %>
   <% offered.forEach(r => { %>
-    <div class="ride static col" data-offered-ride-id="<%= r.id %>">
+    <div class="ride static col published-ride-card" data-offered-ride-id="<%= r.id %>" data-ride-card-link="/ride/<%= r.id %>" role="link" tabindex="0" aria-label="View ride details: <%= r.from %> to <%= r.to %>">
       <div class="row"><div class="path"><span><%= r.from %></span><span><%= r.to %></span></div>
       <div class="meta"><%= r.date %>, <%= r.time %><small><%= r.left %>/<%= r.seats %> seats left</small></div>
       <div class="price">INR <%= r.price %></div></div>
