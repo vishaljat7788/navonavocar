@@ -2,7 +2,7 @@
 <% const statusGroups = [
   { key: 'pending', title: 'Pending rides', statuses: ['pending'], label: 'Waiting for driver approval' },
   { key: 'rejected', title: 'Rejected rides', statuses: ['cancelled', 'declined'], label: 'Cancelled or rejected requests' },
-  { key: 'in_progress', title: 'Live Rides', statuses: ['confirmed', 'in_progress', 'completed'], label: 'Accepted rides, including completed trips', emptyText: 'No live rides' }
+  { key: 'in_progress', title: 'Active Rides', statuses: ['confirmed', 'in_progress', 'completed'], label: 'Accepted rides, including completed trips', emptyText: 'No active rides' }
 ]; %>
 <section class="wrap narrow rides-dashboard">
   <div class="rides-dashboard__heading">
@@ -25,7 +25,7 @@
             <article class="ride static booking-card" data-booking-id="<%= b.id %>">
               <div class="when"><b><%= b.ride.time %></b><small><%= b.ride.date %></small></div>
               <div class="path"><span><%= b.ride.from %></span><span><%= b.ride.to %></span></div>
-              <div class="meta"><span class="tag <%= b.status %>" data-booking-status><%= b.status %></span><small><%= b.seats %> seat(s) | &#8377;<%= b.total %></small></div>
+              <div class="meta"><span class="tag <%= b.status %>" data-booking-status><%= b.status==='in_progress' ? 'Active Rides' : b.status %></span><small><%= b.seats %> seat(s) | &#8377;<%= b.total %></small></div>
               <div class="contact-profile">
                 <% if (profilePhotoUrl(b.ride.driver)) { %><img src="<%= profilePhotoUrl(b.ride.driver) %>" alt="<%= b.ride.driver.name %>" class="contact-avatar"><% } else { %><span class="contact-avatar contact-avatar-fallback"><%= b.ride.driver.name.charAt(0).toUpperCase() %></span><% } %>
                 <div><strong><%= b.ride.driver.name %></strong><a href="mailto:<%= b.ride.driver.email %>"><%= b.ride.driver.email %></a><% if (b.ride.driver.phone) { %><a href="tel:<%= b.ride.driver.phone %>"><%= b.ride.driver.phone %></a><% } %></div>
@@ -46,7 +46,7 @@
       <div class="meta"><%= r.date %>, <%= r.time %><small><%= r.left %>/<%= r.seats %> seats left</small></div>
       <div class="price">INR <%= r.price %></div></div>
       <div class="ride-driver-actions">
-        <span class="tag <%= r.status || 'pending' %>"><%= r.status || 'scheduled' %></span>
+        <span class="tag <%= r.status || 'pending' %>"><%= r.status==='in_progress' ? 'Active Rides' : (r.status || 'scheduled') %></span>
         <% if (r.status==='in_progress') { %>
           <form method="post" action="/ride/<%= r.id %>/complete" data-confirm="Mark this ride as completed?"><button class="btn small">Complete ride</button></form>
         <% } else if (r.requests.some(b => b.status==='confirmed')) { %>
@@ -61,7 +61,7 @@
             <% if (profilePhotoUrl(b.passenger)) { %><img class="contact-avatar" src="<%= profilePhotoUrl(b.passenger) %>" alt="<%= b.passenger.name %>"><% } else { %><span class="contact-avatar contact-avatar-fallback"><%= b.passenger.name.charAt(0).toUpperCase() %></span><% } %>
             <div><strong><%= b.passenger.name %></strong><small><%= b.seats %> seat(s) | &#8377;<%= b.total %></small><a href="mailto:<%= b.passenger.email %>"><%= b.passenger.email %></a><% if (b.passenger.phone) { %><a href="tel:<%= b.passenger.phone %>"><%= b.passenger.phone %></a><% } %></div>
           </div>
-          <span class="tag <%= b.status %>" data-request-status><%= b.status %></span>
+          <span class="tag <%= b.status %>" data-request-status><%= b.status==='in_progress' ? 'Active Rides' : b.status %></span>
         <% if (b.status==='pending') { %>
           <form method="post" action="/booking/<%= b.id %>/accept" data-confirm="Accept this ride booking?"><button class="btn small">Accept</button></form>
           <form method="post" action="/booking/<%= b.id %>/decline" data-confirm="Reject this ride booking?"><button class="btn small ghost">Reject</button></form>

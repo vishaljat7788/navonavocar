@@ -176,7 +176,7 @@
       var status = document.createElement('span');
       status.className = 'tag ' + request.status;
       status.setAttribute('data-request-status', '');
-      status.textContent = request.status;
+      status.textContent = request.status === 'in_progress' ? 'Active Rides' : request.status;
       row.appendChild(person);
       row.appendChild(status);
       if (request.status === 'pending') {
@@ -220,7 +220,7 @@
         icon.className = 'booking-empty__icon';
         icon.textContent = '+';
         var message = document.createElement('p');
-        message.textContent = group === 'in_progress' ? 'No live rides' : 'No ' + group + ' bookings';
+        message.textContent = group === 'in_progress' ? 'No active rides' : 'No ' + group + ' bookings';
         empty.appendChild(icon);
         empty.appendChild(message);
         list.appendChild(empty);
@@ -235,10 +235,11 @@
             var card = document.querySelector('[data-booking-id="' + CSS.escape(booking.id) + '"]');
             var status = card && card.querySelector('[data-booking-status]');
             if (!status) return;
-            var statusChanged = status.textContent !== booking.status;
+            var statusLabel = booking.status === 'in_progress' ? 'Active Rides' : booking.status;
+            var statusChanged = status.textContent !== statusLabel;
             if (statusChanged) {
               status.className = 'tag ' + booking.status;
-              status.textContent = booking.status;
+              status.textContent = statusLabel;
             }
             var group = booking.status === 'pending' ? 'pending'
               : ['confirmed', 'in_progress', 'completed'].includes(booking.status) ? 'in_progress' : 'rejected';
@@ -264,9 +265,10 @@
               list.appendChild(card);
             } else {
               var status = card.querySelector('[data-request-status]');
-              if (!status || status.textContent === request.status) return;
+              var statusLabel = request.status === 'in_progress' ? 'Active Rides' : request.status;
+              if (!status || status.textContent === statusLabel) return;
               status.className = 'tag ' + request.status;
-              status.textContent = request.status;
+              status.textContent = statusLabel;
               card.querySelectorAll('form').forEach(function (form) { form.remove(); });
             }
           });
