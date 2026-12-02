@@ -96,9 +96,31 @@
     });
   });
 
+  var confirmDialog = document.createElement('dialog');
+  confirmDialog.className = 'confirm-dialog';
+  confirmDialog.setAttribute('aria-labelledby', 'confirm-title');
+  confirmDialog.innerHTML = '<div class="confirm-dialog__icon" aria-hidden="true">?</div><h2 id="confirm-title">Please confirm</h2><p data-confirm-message></p><div class="confirm-dialog__actions"><button type="button" class="btn ghost" data-confirm-cancel>Go back</button><button type="button" class="btn" data-confirm-accept>Continue</button></div>';
+  document.body.appendChild(confirmDialog);
+  var confirmMessage = confirmDialog.querySelector('[data-confirm-message]');
+  var confirmForm = null;
+  var approvedForms = new WeakSet();
+  confirmDialog.querySelector('[data-confirm-cancel]').addEventListener('click', function () { confirmDialog.close(); });
+  confirmDialog.querySelector('[data-confirm-accept]').addEventListener('click', function () {
+    if (!confirmForm) return;
+    var form = confirmForm;
+    confirmForm = null;
+    approvedForms.add(form);
+    confirmDialog.close();
+    form.requestSubmit();
+  });
+  confirmDialog.addEventListener('close', function () { confirmForm = null; });
   document.addEventListener('submit', function (event) {
     var form = event.target.closest('form[data-confirm]');
-    if (form && !window.confirm(form.getAttribute('data-confirm'))) event.preventDefault();
+    if (!form || approvedForms.has(form)) return;
+    event.preventDefault();
+    confirmForm = form;
+    confirmMessage.textContent = form.getAttribute('data-confirm');
+    confirmDialog.showModal();
   }, true);
 
   if (document.querySelector('[data-booking-id], [data-offered-ride-id]')) {
@@ -131,6 +153,19 @@
       return row;
     }
 
+    function syncBookingList(list) {
+      if (!list) return;
+      var cards = list.querySelectorAll('.ride[data-booking-id]');
+      var empty = list.querySelector('[data-booking-empty]');
+      if (!cards.length && !empty) {
+        empty = document.createElement('p');
+        empty.className = 'muted';
+        empty.setAttribute('data-booking-empty', '');
+        empty.textContent = 'No rides in this list.';
+        list.appendChild(empty);
+      } else if (cards.length && empty) empty.remove();
+    }
+
     function pollRideUpdates() {
       fetch('/my-rides/updates', { credentials: 'same-origin', headers: { Accept: 'application/json' } })
         .then(function (response) { if (!response.ok) throw new Error('Update unavailable'); return response.json(); })
@@ -141,6 +176,13 @@
             if (!status || status.textContent === booking.status) return;
             status.className = 'tag ' + booking.status;
             status.textContent = booking.status;
+            var group = booking.status === 'pending' ? 'pending'
+              : booking.status === 'confirmed' ? 'confirmed' : 'cancelled';
+            var destination = document.querySelector('[data-booking-list="' + group + '"]');
+            var previous = card.parentElement;
+            if (destination && previous !== destination) destination.appendChild(card);
+            syncBookingList(previous);
+            syncBookingList(destination);
             if (booking.status !== 'pending' && booking.status !== 'confirmed') {
               var cancel = card.querySelector('form[action$="/cancel"]');
               if (cancel) cancel.remove();

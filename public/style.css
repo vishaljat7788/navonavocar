@@ -100,6 +100,14 @@ a.ride:hover{border-color:var(--ink)}
 .req form{margin:0}
 .tag{display:inline-block;font-size:.78rem;padding:2px 10px;border-radius:99px;background:#eee;font-weight:600;text-transform:capitalize}
 .tag.confirmed{background:#d9f2e6;color:var(--ok)}.tag.pending{background:#fff0d1}.tag.cancelled,.tag.declined{background:#f8dcdc;color:var(--bad)}
+.booking-group{margin:18px 0 26px}.booking-group h3{font-size:1.05rem;margin:0 0 10px}.booking-group [data-booking-list]{min-height:12px}
+.confirm-dialog{width:min(92vw,440px);padding:28px;border:1px solid var(--line);border-radius:20px;color:var(--ink);background:#fff;box-shadow:0 24px 80px rgba(16,20,55,.24);text-align:center}
+.confirm-dialog::backdrop{background:rgba(18,22,52,.55);backdrop-filter:blur(3px)}
+.confirm-dialog__icon{width:48px;height:48px;margin:0 auto 14px;display:grid;place-items:center;border-radius:50%;background:#fff0d1;color:#885300;font-family:'Sora',system-ui,sans-serif;font-weight:800;font-size:1.4rem}
+.confirm-dialog h2{margin:0 0 8px;font-size:1.2rem}
+.confirm-dialog p{margin:0;color:var(--mute)}
+.confirm-dialog__actions{display:flex;justify-content:center;gap:10px;margin-top:24px}
+.confirm-dialog__actions .btn{min-width:112px}
 .empty{background:#fff;border:1px dashed var(--line);border-radius:var(--r);padding:24px 18px;text-align:center}
 .empty p{margin-top:0}
 

@@ -1,19 +1,32 @@
 <%- include('partials/head') %>
 <section class="wrap narrow">
   <h1>My rides</h1>
-  <h2>Rides I booked</h2>
-  <% if (!booked.length) { %><div class="empty"><p>You haven't booked any rides yet.</p><a class="btn" href="/search">Find a ride</a></div><% } %>
-  <% booked.forEach(b => { %>
-    <div class="ride static" data-booking-id="<%= b.id %>">
-      <div class="when"><b><%= b.ride.time %></b><small><%= b.ride.date %></small></div>
-      <div class="path"><span><%= b.ride.from %></span><span><%= b.ride.to %></span></div>
-      <div class="meta"><span class="tag <%= b.status %>" data-booking-status><%= b.status %></span><small><%= b.seats %> seat(s) · ₹<%= b.total %></small></div>
-      <% if (b.status==='confirmed'||b.status==='pending') { %>
-        <form method="post" action="/booking/<%= b.id %>/cancel" data-confirm="Cancel this booking request?"><button class="btn small ghost">Cancel</button></form>
-      <% } %>
-    </div>
-  <% }) %>
-
+  <h2>My booked rides</h2>
+  <div data-booking-groups>
+    <% [
+      { key: 'pending', title: 'Pending rides', statuses: ['pending'] },
+      { key: 'confirmed', title: 'Confirmed rides', statuses: ['confirmed'] },
+      { key: 'cancelled', title: 'Cancelled / rejected rides', statuses: ['cancelled', 'declined'] }
+    ].forEach(group => { const groupBookings = booked.filter(b => group.statuses.includes(b.status)); %>
+      <section class="booking-group" aria-label="<%= group.title %>">
+        <h3><%= group.title %></h3>
+        <div data-booking-list="<%= group.key %>">
+          <% if (!groupBookings.length) { %><p class="muted" data-booking-empty>No rides in this list.</p><% } %>
+          <% groupBookings.forEach(b => { %>
+            <div class="ride static" data-booking-id="<%= b.id %>">
+              <div class="when"><b><%= b.ride.time %></b><small><%= b.ride.date %></small></div>
+              <div class="path"><span><%= b.ride.from %></span><span><%= b.ride.to %></span></div>
+              <div class="meta"><span class="tag <%= b.status %>" data-booking-status><%= b.status %></span><small><%= b.seats %> seat(s) · ₹<%= b.total %></small></div>
+              <% if (b.status==='confirmed'||b.status==='pending') { %>
+                <form method="post" action="/booking/<%= b.id %>/cancel" data-confirm="Cancel this booking request?"><button class="btn small ghost">Cancel</button></form>
+              <% } %>
+            </div>
+          <% }) %>
+        </div>
+      </section>
+    <% }) %>
+    <% if (!booked.length) { %><div class="empty"><p>You haven't booked any rides yet.</p><a class="btn" href="/search">Find a ride</a></div><% } %>
+  </div>
   <h2 class="mt">Rides I published · booking requests</h2>
   <% if (!offered.length) { %><div class="empty"><p>You haven't published any rides yet.</p><a class="btn" href="/offer">Offer a ride</a></div><% } %>
   <% offered.forEach(r => { %>
