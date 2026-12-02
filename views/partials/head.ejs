@@ -22,12 +22,12 @@
       <a href="/my-rides">My rides</a>
       <details class="profile-menu">
         <summary aria-label="Open profile details">
-          <% if (user.photo) { %><img class="nav-avatar" src="<%= user.photo %>" alt="" data-profile-image><span class="nav-avatar nav-avatar-fallback" data-profile-fallback hidden><%= user.name.charAt(0).toUpperCase() %></span><% } else { %><span class="nav-avatar nav-avatar-fallback"><%= user.name.charAt(0).toUpperCase() %></span><% } %>
+          <% if (user.photo) { %><img class="nav-avatar" src="<%= profilePhotoUrl(user) %>" alt="" data-profile-image><span class="nav-avatar nav-avatar-fallback" data-profile-fallback hidden><%= user.name.charAt(0).toUpperCase() %></span><% } else { %><span class="nav-avatar nav-avatar-fallback"><%= user.name.charAt(0).toUpperCase() %></span><% } %>
           <span><%= user.name.split(' ')[0] %></span><span class="profile-chevron" aria-hidden="true">⌄</span>
         </summary>
         <div class="profile-card">
           <div class="profile-card__heading">
-            <% if (user.photo) { %><img class="profile-avatar" src="<%= user.photo %>" alt="" data-profile-image><span class="profile-avatar profile-avatar-fallback" data-profile-fallback hidden><%= user.name.charAt(0).toUpperCase() %></span><% } else { %><span class="profile-avatar profile-avatar-fallback"><%= user.name.charAt(0).toUpperCase() %></span><% } %>
+            <% if (user.photo) { %><img class="profile-avatar" src="<%= profilePhotoUrl(user) %>" alt="" data-profile-image><span class="profile-avatar profile-avatar-fallback" data-profile-fallback hidden><%= user.name.charAt(0).toUpperCase() %></span><% } else { %><span class="profile-avatar profile-avatar-fallback"><%= user.name.charAt(0).toUpperCase() %></span><% } %>
             <div><strong><%= user.name %></strong><span>Profile details</span></div>
           </div>
           <dl class="profile-details">

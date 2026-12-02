@@ -4,7 +4,16 @@
   <p class="lead"><%= new Date(ride.date).toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'}) %>, <%= ride.time %> </p>
   <div class="detail">
     <div>
-      <h3>Driver</h3><p><%= ride.driver.name %></p>
+      <h3>Driver</h3>
+      <div class="contact-profile">
+        <% if (user && profilePhotoUrl(ride.driver)) { %><img src="<%= profilePhotoUrl(ride.driver) %>" alt="<%= ride.driver.name %>" class="contact-avatar"><% } else { %><span class="contact-avatar contact-avatar-fallback"><%= ride.driver.name.charAt(0).toUpperCase() %></span><% } %>
+        <div><strong><%= ride.driver.name %></strong>
+          <% if (user && user.id !== ride.driverId) { %>
+            <a href="mailto:<%= ride.driver.email %>"><%= ride.driver.email %></a>
+            <% if (ride.driver.phone) { %><a href="tel:<%= ride.driver.phone %>"><%= ride.driver.phone %></a><% } %>
+          <% } else if (!user) { %><small>Log in to view contact details</small><% } %>
+        </div>
+      </div>
       <h3>Car</h3><p><%= ride.car || 'Not provided' %></p>
       <h3>Message from the driver</h3><p><%= ride.note || '-' %></p>
       <h3>Booking</h3><p>Driver approval required</p>
@@ -13,7 +22,13 @@
       <div class="big">₹<%= ride.price %> <small>per seat</small></div>
       <p class="muted"><%= ride.left %> seat<%= ride.left>1?'s':'' %> available</p>
       <% if (error) { %><p class="err"><%= error %></p><% } %>
-      <% if (ride.left > 0) { %>
+      <% if (activeRide) { %>
+        <p class="err">Finish your current ride before booking another.</p>
+      <% } else if (driverActive) { %>
+        <p class="err">This driver is currently on a ride and cannot receive new requests.</p>
+      <% } else if (rideDeparted) { %>
+        <p class="err">This ride has already departed.</p>
+      <% } else if (ride.left > 0) { %>
         <label>Seats<select name="seats" required><% for (let i=1;i<=ride.left;i++){ %><option value="<%= i %>"><%= i %></option><% } %></select></label>
         <p class="muted">A <%= fee*100 %>% service fee is added at checkout.</p>
         <button class="btn block">Send booking request</button>

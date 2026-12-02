@@ -17,6 +17,10 @@
               <div class="when"><b><%= b.ride.time %></b><small><%= b.ride.date %></small></div>
               <div class="path"><span><%= b.ride.from %></span><span><%= b.ride.to %></span></div>
               <div class="meta"><span class="tag <%= b.status %>" data-booking-status><%= b.status %></span><small><%= b.seats %> seat(s) · ₹<%= b.total %></small></div>
+              <div class="contact-profile">
+                <% if (profilePhotoUrl(b.ride.driver)) { %><img src="<%= profilePhotoUrl(b.ride.driver) %>" alt="<%= b.ride.driver.name %>" class="contact-avatar"><% } else { %><span class="contact-avatar contact-avatar-fallback"><%= b.ride.driver.name.charAt(0).toUpperCase() %></span><% } %>
+                <div><strong><%= b.ride.driver.name %></strong><a href="mailto:<%= b.ride.driver.email %>"><%= b.ride.driver.email %></a><% if (b.ride.driver.phone) { %><a href="tel:<%= b.ride.driver.phone %>"><%= b.ride.driver.phone %></a><% } %></div>
+              </div>
               <% if (b.status==='confirmed'||b.status==='pending') { %>
                 <form method="post" action="/booking/<%= b.id %>/cancel" data-confirm="Cancel this booking request?"><button class="btn small ghost">Cancel</button></form>
               <% } %>
@@ -37,7 +41,12 @@
       <div data-ride-requests>
       <% if (!r.requests.length) { %><p class="muted">No booking requests yet.</p><% } %>
       <% r.requests.forEach(b => { %>
-        <div class="req" data-request-id="<%= b.id %>"><span><%= b.passenger.name %> · <%= b.seats %> seat(s)</span><span class="tag <%= b.status %>" data-request-status><%= b.status %></span>
+        <div class="req" data-request-id="<%= b.id %>">
+          <div class="req-person">
+            <% if (profilePhotoUrl(b.passenger)) { %><img class="contact-avatar" src="<%= profilePhotoUrl(b.passenger) %>" alt="<%= b.passenger.name %>"><% } else { %><span class="contact-avatar contact-avatar-fallback"><%= b.passenger.name.charAt(0).toUpperCase() %></span><% } %>
+            <div><strong><%= b.passenger.name %></strong><small><%= b.seats %> seat(s)</small><a href="mailto:<%= b.passenger.email %>"><%= b.passenger.email %></a><% if (b.passenger.phone) { %><a href="tel:<%= b.passenger.phone %>"><%= b.passenger.phone %></a><% } %></div>
+          </div>
+          <span class="tag <%= b.status %>" data-request-status><%= b.status %></span>
         <% if (b.status==='pending') { %>
           <form method="post" action="/booking/<%= b.id %>/accept" data-confirm="Accept this ride booking?"><button class="btn small">Accept</button></form>
           <form method="post" action="/booking/<%= b.id %>/decline" data-confirm="Reject this ride booking?"><button class="btn small ghost">Reject</button></form>

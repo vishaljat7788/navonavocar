@@ -140,8 +140,39 @@
       var row = document.createElement('div');
       row.className = 'req';
       row.setAttribute('data-request-id', request.id);
-      var person = document.createElement('span');
-      person.textContent = request.passenger + ' · ' + request.seats + ' seat(s)';
+      var person = document.createElement('div');
+      person.className = 'req-person';
+      if (request.passenger.photo) {
+        var photo = document.createElement('img');
+        photo.className = 'contact-avatar';
+        photo.src = request.passenger.photo;
+        photo.alt = request.passenger.name;
+        photo.addEventListener('error', function () {
+          photo.remove();
+          person.insertBefore(makeFallback(request.passenger.name), person.firstChild);
+        });
+        person.appendChild(photo);
+      } else person.appendChild(makeFallback(request.passenger.name));
+      var details = document.createElement('div');
+      var name = document.createElement('strong');
+      name.textContent = request.passenger.name;
+      var seats = document.createElement('small');
+      seats.textContent = request.seats + ' seat(s)';
+      details.appendChild(name);
+      details.appendChild(seats);
+      if (request.passenger.email) {
+        var email = document.createElement('a');
+        email.href = 'mailto:' + request.passenger.email;
+        email.textContent = request.passenger.email;
+        details.appendChild(email);
+      }
+      if (request.passenger.phone) {
+        var phone = document.createElement('a');
+        phone.href = 'tel:' + request.passenger.phone;
+        phone.textContent = request.passenger.phone;
+        details.appendChild(phone);
+      }
+      person.appendChild(details);
       var status = document.createElement('span');
       status.className = 'tag ' + request.status;
       status.setAttribute('data-request-status', '');
@@ -163,6 +194,13 @@
         });
       }
       return row;
+    }
+
+    function makeFallback(name) {
+      var fallback = document.createElement('span');
+      fallback.className = 'contact-avatar contact-avatar-fallback';
+      fallback.textContent = (name || 'P').charAt(0).toUpperCase();
+      return fallback;
     }
 
     function syncBookingList(list) {
