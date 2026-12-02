@@ -14,6 +14,7 @@ const UPLOAD_DIR = process.env.VERCEL
 const SERVICE_FEE = 0.1;
 const SESSION_MAX_AGE = 24 * 60 * 60;
 const RIDE_ACTIVE_HOURS = 12;
+const LEGACY_LOCAL_USER = { id: 'u4dd8b4037f', email: 'vishal@gmail.com' };
 let mongoClient;
 let mongoDb;
 
@@ -47,6 +48,9 @@ async function load() {
     await db.collection('rides').deleteMany({ id: { $in: obsoleteRideIds }, driverId: 'u1' });
   }
   await db.collection('users').deleteOne({ id: 'u1', email: 'demo@navonavocar.in' });
+  // This account was copied from the old local JSON snapshot into MongoDB.
+  await db.collection('bookings').deleteMany({ userId: LEGACY_LOCAL_USER.id });
+  await db.collection('users').deleteOne(LEGACY_LOCAL_USER);
   const counts = await Promise.all(COLLECTIONS.map(name => db.collection(name).countDocuments()));
   if (counts.some(count => count === 0)) {
     const legacy = await db.collection('app_state').findOne({ _id: 'main' });
@@ -58,7 +62,8 @@ async function load() {
       states: LOCATION_DATA.states,
       districts: LOCATION_DATA.districts
     };
-    initial.users = initial.users.filter(user => !(user.id === 'u1' && user.email === 'demo@navonavocar.in'));
+    initial.users = initial.users.filter(user => !(user.id === 'u1' && user.email === 'demo@navonavocar.in') &&
+      !(user.id === LEGACY_LOCAL_USER.id && user.email === LEGACY_LOCAL_USER.email));
     await Promise.all(COLLECTIONS.map((name, index) => {
       if (counts[index] !== 0 || !initial[name]?.length) return Promise.resolve();
       return db.collection(name).bulkWrite(initial[name].map(record => ({
