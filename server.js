@@ -225,6 +225,17 @@ app.post('/offer', need, async (req, res) => {
   await save(req.db); res.redirect('/ride/' + ride.id);
 });
 
+app.get('/my-rides/updates', need, (req, res) => {
+  const db = req.db;
+  const booked = db.bookings.filter(b => b.userId === req.user.id).map(b => ({ id: b.id, status: b.status }));
+  const offeredRideIds = new Set(db.rides.filter(r => r.driverId === req.user.id).map(r => r.id));
+  const requests = db.bookings.filter(b => offeredRideIds.has(b.rideId)).map(b => {
+    const passenger = db.users.find(u => u.id === b.userId);
+    return { id: b.id, rideId: b.rideId, status: b.status, seats: b.seats, passenger: passenger ? passenger.name : 'Passenger' };
+  });
+  res.json({ booked, requests });
+});
+
 app.get('/my-rides', need, (req, res) => {
   const db = req.db;
   const booked = db.bookings.filter(b => b.userId === req.user.id).map(b => ({ ...b, ride: withSeatsLeft(db, db.rides.find(r => r.id === b.rideId)) })).reverse();

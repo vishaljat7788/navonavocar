@@ -96,6 +96,80 @@
     });
   });
 
+  document.addEventListener('submit', function (event) {
+    var form = event.target.closest('form[data-confirm]');
+    if (form && !window.confirm(form.getAttribute('data-confirm'))) event.preventDefault();
+  }, true);
+
+  if (document.querySelector('[data-booking-id], [data-offered-ride-id]')) {
+    function requestRow(request) {
+      var row = document.createElement('div');
+      row.className = 'req';
+      row.setAttribute('data-request-id', request.id);
+      var person = document.createElement('span');
+      person.textContent = request.passenger + ' · ' + request.seats + ' seat(s)';
+      var status = document.createElement('span');
+      status.className = 'tag ' + request.status;
+      status.setAttribute('data-request-status', '');
+      status.textContent = request.status;
+      row.appendChild(person);
+      row.appendChild(status);
+      if (request.status === 'pending') {
+        ['accept', 'decline'].forEach(function (action) {
+          var form = document.createElement('form');
+          form.method = 'post';
+          form.action = '/booking/' + encodeURIComponent(request.id) + '/' + action;
+          form.setAttribute('data-confirm', action === 'accept' ? 'Accept this ride booking?' : 'Reject this ride booking?');
+          var button = document.createElement('button');
+          button.type = 'submit';
+          button.className = action === 'accept' ? 'btn small' : 'btn small ghost';
+          button.textContent = action === 'accept' ? 'Accept' : 'Reject';
+          form.appendChild(button);
+          row.appendChild(form);
+        });
+      }
+      return row;
+    }
+
+    function pollRideUpdates() {
+      fetch('/my-rides/updates', { credentials: 'same-origin', headers: { Accept: 'application/json' } })
+        .then(function (response) { if (!response.ok) throw new Error('Update unavailable'); return response.json(); })
+        .then(function (data) {
+          (data.booked || []).forEach(function (booking) {
+            var card = document.querySelector('[data-booking-id="' + CSS.escape(booking.id) + '"]');
+            var status = card && card.querySelector('[data-booking-status]');
+            if (!status || status.textContent === booking.status) return;
+            status.className = 'tag ' + booking.status;
+            status.textContent = booking.status;
+            if (booking.status !== 'pending' && booking.status !== 'confirmed') {
+              var cancel = card.querySelector('form[action$="/cancel"]');
+              if (cancel) cancel.remove();
+            }
+          });
+          (data.requests || []).forEach(function (request) {
+            var card = document.querySelector('[data-request-id="' + CSS.escape(request.id) + '"]');
+            if (!card) {
+              var ride = document.querySelector('[data-offered-ride-id="' + CSS.escape(request.rideId) + '"]');
+              var list = ride && ride.querySelector('[data-ride-requests]');
+              if (!list) return;
+              var empty = list.querySelector('.muted');
+              if (empty) empty.remove();
+              card = requestRow(request);
+              list.appendChild(card);
+            } else {
+              var status = card.querySelector('[data-request-status]');
+              if (!status || status.textContent === request.status) return;
+              status.className = 'tag ' + request.status;
+              status.textContent = request.status;
+              card.querySelectorAll('form').forEach(function (form) { form.remove(); });
+            }
+          });
+        }).catch(function () {});
+    }
+
+    window.setInterval(pollRideUpdates, 3000);
+  }
+
   var signup = document.querySelector('[data-register-form]');
   if (signup) {
     var phone = signup.querySelector('[name="phone"]');
