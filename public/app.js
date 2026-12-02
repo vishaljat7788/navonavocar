@@ -220,7 +220,7 @@
         icon.className = 'booking-empty__icon';
         icon.textContent = '+';
         var message = document.createElement('p');
-        message.textContent = 'No ' + group + ' bookings';
+        message.textContent = group === 'in_progress' ? 'No live rides' : 'No ' + group + ' bookings';
         empty.appendChild(icon);
         empty.appendChild(message);
         list.appendChild(empty);

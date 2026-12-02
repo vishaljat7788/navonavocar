@@ -2,7 +2,7 @@
 <% const statusGroups = [
   { key: 'pending', title: 'Pending rides', statuses: ['pending'], label: 'Waiting for driver approval' },
   { key: 'rejected', title: 'Rejected rides', statuses: ['cancelled', 'declined'], label: 'Cancelled or rejected requests' },
-  { key: 'in_progress', title: 'In progress', statuses: ['confirmed', 'in_progress', 'completed'], label: 'Accepted rides, including completed trips' }
+  { key: 'in_progress', title: 'Live Rides', statuses: ['confirmed', 'in_progress', 'completed'], label: 'Accepted rides, including completed trips', emptyText: 'No live rides' }
 ]; %>
 <section class="wrap narrow rides-dashboard">
   <div class="rides-dashboard__heading">
@@ -20,7 +20,7 @@
       <section class="booking-group booking-group--<%= group.key %>" aria-label="<%= group.title %>">
         <header class="booking-group__head"><div><span class="status-dot"></span><h3><%= group.title %></h3></div><span class="booking-count" data-group-count="<%= group.key %>"><%= groupBookings.length %></span></header>
         <div class="booking-group__list" data-booking-list="<%= group.key %>">
-          <% if (!groupBookings.length) { %><div class="booking-empty" data-booking-empty><span class="booking-empty__icon" aria-hidden="true">+</span><p>No <%= group.key %> bookings</p><small><%= group.label %></small></div><% } %>
+          <% if (!groupBookings.length) { %><div class="booking-empty" data-booking-empty><span class="booking-empty__icon" aria-hidden="true">+</span><p><%= group.emptyText || ('No ' + group.key + ' bookings') %></p><small><%= group.label %></small></div><% } %>
           <% groupBookings.forEach(b => { %>
             <article class="ride static booking-card" data-booking-id="<%= b.id %>">
               <div class="when"><b><%= b.ride.time %></b><small><%= b.ride.date %></small></div>
