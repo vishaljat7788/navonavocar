@@ -204,7 +204,7 @@
           var button = document.createElement('button');
           button.type = 'submit';
           button.className = action === 'accept' ? 'btn small' : 'btn small ghost';
-          button.textContent = action === 'accept' ? (request.status === 'driver_payment_pending' ? 'Pay 10% commission' : 'Accept & pay 10%') : 'Reject';
+          button.textContent = action === 'accept' ? (request.status === 'driver_payment_pending' ? 'Pay ₹10 fee' : 'Accept & pay ₹10') : 'Reject';
           form.appendChild(button);
           row.appendChild(form);
         });

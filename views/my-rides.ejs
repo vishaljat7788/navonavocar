@@ -57,7 +57,7 @@
           </div>
           <span class="tag <%= b.status %>" data-request-status><%= b.status==='in_progress' ? 'Active Rides' : b.status %></span>
         <% if (b.status==='pending'||b.status==='driver_payment_pending') { %>
-          <form method="post" action="/booking/<%= b.id %>/accept" data-confirm="<%= b.status==='driver_payment_pending' ? 'Continue to pay your 10% driver commission?' : 'Accept this ride booking and pay your 10% driver commission?' %>"><button class="btn small"><%= b.status==='driver_payment_pending' ? 'Pay 10% commission' : 'Accept & pay 10%' %></button></form>
+          <form method="post" action="/booking/<%= b.id %>/accept" data-confirm="<%= b.status==='driver_payment_pending' ? 'Continue to pay the ₹10 driver fee?' : 'Accept this ride booking and pay the ₹10 driver fee?' %>"><button class="btn small"><%= b.status==='driver_payment_pending' ? 'Pay ₹10 fee' : 'Accept & pay ₹10' %></button></form>
           <form method="post" action="/booking/<%= b.id %>/decline" data-confirm="Reject this ride booking?"><button class="btn small ghost">Reject</button></form>
         <% } %></div>
       <% }) %>

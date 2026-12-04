@@ -206,7 +206,7 @@ async function processCapturedPayment(db, paymentRecord, paymentEntity) {
       passengerAdvance: paymentRecord.amountPaise / 100,
       passengerPaymentStatus: 'paid', passengerPaymentId: paymentEntity.id,
       passengerPaymentRecordId: paymentRecord.id,
-      driverCommission: Math.round(paymentRecord.rideTotal * 10) / 100,
+      driverCommission: 10,
       driverPaymentStatus: 'pending'
     };
     db.bookings.push(booking);
@@ -369,7 +369,7 @@ app.post('/ride/:id/book', need, async (req, res) => {
   if (!razorpayReady()) return res.redirect(`/ride/${r.id}?error=Online payments are not configured yet`);
 
   const total = Math.round(Number(r.price) * n * 100) / 100;
-  const advancePaise = Math.round(total * 10);
+  const advancePaise = 1000; // Flat ₹10 passenger booking fee.
   try {
     const paymentId = uid('p');
     const order = await createRazorpayOrder(advancePaise, paymentId, { type: 'passenger_advance', rideId: r.id, userId: req.user.id });
@@ -380,7 +380,7 @@ app.post('/ride/:id/book', need, async (req, res) => {
     };
     req.db.payments.push(paymentRecord);
     await save(req.db);
-    return renderPaymentPage(res, req, paymentRecord, order, '10% booking advance for your ride', `/ride/${r.id}`);
+    return renderPaymentPage(res, req, paymentRecord, order, '₹10 booking fee for your ride', `/ride/${r.id}`);
   } catch (error) {
     console.error('Passenger payment order failed:', error.message);
     return res.redirect(`/ride/${r.id}?error=${encodeURIComponent(error.message)}`);
@@ -472,7 +472,7 @@ app.post('/booking/:id/:action(accept|decline)', need, async (req, res) => {
     }
     if (!razorpayReady()) return res.redirect('/my-rides?payment=not-configured');
     try {
-      const amountPaise = Math.round(Number(b.total) * 10);
+      const amountPaise = 1000; // Flat ₹10 driver fee.
       const paymentId = uid('p');
       const order = await createRazorpayOrder(amountPaise, paymentId, { type: 'driver_commission', bookingId: b.id, driverId: req.user.id });
       const paymentRecord = {
@@ -482,7 +482,7 @@ app.post('/booking/:id/:action(accept|decline)', need, async (req, res) => {
       req.db.payments.push(paymentRecord);
       b.status = 'driver_payment_pending'; b.driverPaymentStatus = 'pending'; b.driverPaymentRecordId = paymentId; b.driverPaymentStartedAt = Date.now();
       await save(req.db);
-      return renderPaymentPage(res, req, paymentRecord, order, '10% driver commission for accepting this booking', '/my-rides');
+      return renderPaymentPage(res, req, paymentRecord, order, '₹10 driver fee for accepting this booking', '/my-rides');
     } catch (error) {
       console.error('Driver commission order failed:', error.message);
       return res.redirect('/my-rides?payment=failed');

@@ -21,8 +21,8 @@ Add a real database (MongoDB/PostgreSQL), HTTPS, CSRF protection, rate limiting,
 
 The payment flow is added without replacing the existing Express/EJS/MongoDB application:
 
-- Passenger pays a 10% booking advance before a booking request is created.
-- After the driver accepts, the driver pays a 10% commission.
+- Passenger pays a flat ₹10 booking fee before a booking request is created.
+- After the driver accepts, the driver pays a flat ₹10 fee.
 - The booking becomes confirmed only after both payments are verified as captured by the server.
 - If the driver declines, the passenger cancels before confirmation, the ride becomes unavailable, or the request times out, the passenger advance refund is initiated through Razorpay.
 - A paid passenger request expires after 30 minutes without driver response. A driver commission checkout expires after 10 minutes. Expiry/refund processing runs on the next request received by the app (it is not a background scheduler).
