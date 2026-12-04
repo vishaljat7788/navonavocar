@@ -173,7 +173,7 @@
       var name = document.createElement('strong');
       name.textContent = request.passenger.name;
       var seats = document.createElement('small');
-      seats.textContent = request.seats + ' seat(s)';
+      seats.textContent = request.seats + ' seat(s)' + (request.total != null ? ' · Fare ₹' + request.total : '') + (request.passengerAdvance != null ? ' · Advance ₹' + request.passengerAdvance : '') + (request.driverCommission != null ? ' · Driver fee ₹' + request.driverCommission : '');
       details.appendChild(name);
       details.appendChild(seats);
       if (request.passenger.email) {
@@ -195,7 +195,7 @@
       status.textContent = request.status === 'in_progress' ? 'Active Rides' : request.status;
       row.appendChild(person);
       row.appendChild(status);
-      if (request.status === 'pending') {
+      if (request.status === 'pending' || request.status === 'driver_payment_pending') {
         ['accept', 'decline'].forEach(function (action) {
           var form = document.createElement('form');
           form.method = 'post';
@@ -204,7 +204,7 @@
           var button = document.createElement('button');
           button.type = 'submit';
           button.className = action === 'accept' ? 'btn small' : 'btn small ghost';
-          button.textContent = action === 'accept' ? 'Accept' : 'Reject';
+          button.textContent = action === 'accept' ? (request.status === 'driver_payment_pending' ? 'Pay 10% commission' : 'Accept & pay 10%') : 'Reject';
           form.appendChild(button);
           row.appendChild(form);
         });
@@ -268,7 +268,7 @@
             var destination = group && document.querySelector('[data-booking-list="' + group + '"]');
             var previous = card.parentElement;
             if (destination && previous !== destination) destination.appendChild(card);
-            else if (!destination && ['completed', 'declined', 'cancelled'].includes(booking.status)) card.remove();
+            else if (!destination && ['completed', 'declined', 'cancelled', 'expired'].includes(booking.status)) card.remove();
             syncBookingList(previous);
             syncBookingList(destination);
             if (statusChanged && booking.status !== 'pending' && booking.status !== 'confirmed') {
@@ -289,7 +289,7 @@
             } else {
               var status = card.querySelector('[data-request-status]');
               var statusLabel = request.status === 'in_progress' ? 'Active Rides' : request.status;
-              if (['completed', 'declined', 'cancelled'].includes(request.status)) {
+              if (['completed', 'declined', 'cancelled', 'expired'].includes(request.status)) {
                 var requestList = card.parentElement;
                 card.remove();
                 if (!requestList.querySelector('.req')) {
@@ -301,9 +301,8 @@
                 return;
               }
               if (!status || status.textContent === statusLabel) return;
-              status.className = 'tag ' + request.status;
-              status.textContent = statusLabel;
-              card.querySelectorAll('form').forEach(function (form) { form.remove(); });
+              var updatedRow = requestRow(request);
+              card.replaceWith(updatedRow);
             }
           });
         }).catch(function () {});

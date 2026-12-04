@@ -69,8 +69,8 @@
             <p class="err">This ride has already departed.</p>
           <% } else if (ride.left > 0) { %>
             <label>Passengers<select name="seats" required><% for (let i=1;i<=ride.left;i++){ %><option value="<%= i %>"><%= i %> passenger<%= i===1?'':'s' %></option><% } %></select></label>
-            <button class="btn ride-book-button" type="submit">Book ride</button>
-            <small class="ride-booking-note">Your request will be sent to the driver for approval.</small>
+            <button class="btn ride-book-button" type="submit">Pay 10% &amp; request ride</button>
+            <small class="ride-booking-note">Pay a 10% booking advance to send your request. It will be refunded if the booking is not confirmed.</small>
           <% } else { %><p class="err">This ride is full.</p><% } %>
         </form>
       <% } %>

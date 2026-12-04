@@ -21,7 +21,7 @@ app.set('views', path.join(__dirname, 'views'));
 app.use(express.urlencoded({ extended: false, limit: '4mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
-const COLLECTIONS = ['users', 'rides', 'bookings', 'alerts', 'states', 'districts'];
+const COLLECTIONS = ['users', 'rides', 'bookings', 'alerts', 'states', 'districts', 'payments'];
 
 /* ---------- MongoDB-backed application state ---------- */
 async function getStateCollection() {
@@ -97,7 +97,24 @@ async function load() {
       if (location) { ride.toDistrict = location.name; ride.toState = location.state; ride.to = `${location.name}, ${location.state}`; migratedRideLocations = true; }
     }
   });
-  if (migratedRideLocations || migratedUserPhotos) await save(state);
+  // Paid requests expire if the driver does not respond; an unpaid driver-acceptance
+  // attempt also expires. Refunds are initiated on the next request to the app.
+  let expiredBookings = false;
+  const now = Date.now();
+  for (const booking of state.bookings) {
+    const passengerTimedOut = booking.status === 'pending' && booking.passengerPaymentStatus === 'paid' &&
+      booking.createdAt && now - booking.createdAt >= 30 * 60 * 1000;
+    const driverTimedOut = booking.status === 'driver_payment_pending' && booking.driverPaymentStartedAt &&
+      now - booking.driverPaymentStartedAt >= 10 * 60 * 1000;
+    if (passengerTimedOut || driverTimedOut) {
+      booking.status = 'expired';
+      booking.expiredAt = now;
+      booking.declineReason = passengerTimedOut ? 'Driver did not respond within 30 minutes' : 'Driver commission payment timed out';
+      await refundPassengerAdvance(state, booking, booking.declineReason);
+      expiredBookings = true;
+    }
+  }
+  if (migratedRideLocations || migratedUserPhotos || expiredBookings) await save(state);
   return state;
 }
 async function save(db) {
@@ -111,6 +128,116 @@ async function save(db) {
   }));
 }
 const uid = p => p + crypto.randomBytes(5).toString('hex');
+
+/* ---------- Razorpay payments ---------- */
+function razorpayReady() {
+  return !!(process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET);
+}
+async function razorpayRequest(endpoint, method = 'GET', payload) {
+  if (!razorpayReady()) throw new Error('Razorpay is not configured. Add RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET.');
+  const auth = Buffer.from(`${process.env.RAZORPAY_KEY_ID}:${process.env.RAZORPAY_KEY_SECRET}`).toString('base64');
+  const response = await fetch(`https://api.razorpay.com/v1/${endpoint}`, {
+    method,
+    headers: { Authorization: `Basic ${auth}`, 'Content-Type': 'application/json' },
+    ...(payload ? { body: JSON.stringify(payload) } : {})
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data?.error?.description || data?.error?.reason || 'Razorpay request failed.');
+  return data;
+}
+async function createRazorpayOrder(amountPaise, receipt, notes) {
+  if (!Number.isInteger(amountPaise) || amountPaise < 100) throw new Error('Payment amount must be at least ₹1.');
+  return razorpayRequest('orders', 'POST', { amount: amountPaise, currency: 'INR', receipt, notes });
+}
+function verifyRazorpaySignature(orderId, paymentId, signature) {
+  if (!process.env.RAZORPAY_KEY_SECRET || !orderId || !paymentId || !signature) return false;
+  const expected = crypto.createHmac('sha256', process.env.RAZORPAY_KEY_SECRET).update(`${orderId}|${paymentId}`).digest();
+  let supplied;
+  try { supplied = Buffer.from(signature, 'hex'); } catch (_) { return false; }
+  return supplied.length === expected.length && crypto.timingSafeEqual(supplied, expected);
+}
+async function issueRazorpayRefund(db, paymentRecord, reason) {
+  if (!paymentRecord || !paymentRecord.paymentId || ['refund_initiated', 'refunded'].includes(paymentRecord.status)) return paymentRecord;
+  try {
+    const refund = await razorpayRequest(`payments/${encodeURIComponent(paymentRecord.paymentId)}/refund`, 'POST', {
+      amount: paymentRecord.amountPaise,
+      notes: { reason: String(reason || 'Booking not confirmed').slice(0, 200), reference: paymentRecord.id }
+    });
+    paymentRecord.refundId = refund.id;
+    paymentRecord.refundStatus = refund.status || 'pending';
+    paymentRecord.status = refund.status === 'processed' ? 'refunded' : 'refund_initiated';
+    paymentRecord.refundInitiatedAt = Date.now();
+  } catch (error) {
+    paymentRecord.status = 'refund_failed';
+    paymentRecord.refundError = error.message;
+    console.error('Razorpay refund failed:', error.message);
+  }
+  return paymentRecord;
+}
+async function refundPassengerAdvance(db, booking, reason) {
+  if (!booking || !booking.passengerPaymentRecordId) return;
+  const paymentRecord = (db.payments || []).find(p => p.id === booking.passengerPaymentRecordId);
+  if (!paymentRecord || !paymentRecord.paymentId) return;
+  await issueRazorpayRefund(db, paymentRecord, reason);
+  booking.refundStatus = paymentRecord.status;
+  booking.refundId = paymentRecord.refundId || null;
+  booking.refundUpdatedAt = Date.now();
+}
+async function processCapturedPayment(db, paymentRecord, paymentEntity) {
+  if (!paymentRecord || !paymentEntity || paymentRecord.status === 'paid') return { ok: true, alreadyProcessed: true, redirect: '/my-rides' };
+  if (paymentEntity.status !== 'captured' || Number(paymentEntity.amount) !== paymentRecord.amountPaise || paymentEntity.currency !== 'INR' || paymentEntity.order_id !== paymentRecord.orderId) {
+    throw new Error('Payment is not captured or payment details do not match.');
+  }
+  paymentRecord.status = 'paid';
+  paymentRecord.paymentId = paymentEntity.id;
+  paymentRecord.paidAt = Date.now();
+
+  if (paymentRecord.role === 'passenger') {
+    const ride = db.rides.find(r => r.id === paymentRecord.rideId);
+    const seatsLeft = ride ? withSeatsLeft(db, ride).left : 0;
+    if (!ride || ride.driverId === paymentRecord.userId || departureTime(ride) <= Date.now() ||
+        getBookingBlocker(db, paymentRecord.userId) || seatsLeft < paymentRecord.seats || getActiveRide(db, ride.driverId)) {
+      await issueRazorpayRefund(db, paymentRecord, 'Ride is no longer available');
+      return { ok: true, refunded: true, redirect: '/my-rides?payment=unavailable' };
+    }
+    const booking = {
+      id: uid('b'), rideId: ride.id, userId: paymentRecord.userId, seats: paymentRecord.seats,
+      total: paymentRecord.rideTotal, status: 'pending', createdAt: Date.now(),
+      passengerAdvance: paymentRecord.amountPaise / 100,
+      passengerPaymentStatus: 'paid', passengerPaymentId: paymentEntity.id,
+      passengerPaymentRecordId: paymentRecord.id,
+      driverCommission: Math.round(paymentRecord.rideTotal * 10) / 100,
+      driverPaymentStatus: 'pending'
+    };
+    db.bookings.push(booking);
+    paymentRecord.bookingId = booking.id;
+    return { ok: true, redirect: '/my-rides?payment=success' };
+  }
+
+  if (paymentRecord.role === 'driver') {
+    const booking = db.bookings.find(b => b.id === paymentRecord.bookingId);
+    const ride = booking && db.rides.find(r => r.id === booking.rideId);
+    if (!booking || !ride || ride.driverId !== paymentRecord.userId || booking.status !== 'driver_payment_pending' || booking.passengerPaymentStatus !== 'paid') {
+      await issueRazorpayRefund(db, paymentRecord, 'Booking is no longer eligible for confirmation');
+      return { ok: true, refunded: true, redirect: '/my-rides?payment=booking-unavailable' };
+    }
+    booking.driverPaymentStatus = 'paid';
+    booking.driverPaymentId = paymentEntity.id;
+    booking.driverPaymentRecordId = paymentRecord.id;
+    booking.driverCommission = paymentRecord.amountPaise / 100;
+    booking.status = 'confirmed';
+    booking.confirmedAt = Date.now();
+    return { ok: true, redirect: '/my-rides?payment=success' };
+  }
+  throw new Error('Unknown payment type.');
+}
+function renderPaymentPage(res, req, paymentRecord, order, description, returnUrl) {
+  return res.render('payment', {
+    title: 'Complete payment', path: req.path, payment: paymentRecord,
+    keyId: process.env.RAZORPAY_KEY_ID, orderId: order.id, amount: order.amount,
+    description, returnUrl, payer: req.user
+  });
+}
 
 /* ---------- auth (scrypt + cookie sessions) ---------- */
 function hash(pw) { const s = crypto.randomBytes(8).toString('hex'); return s + ':' + crypto.scryptSync(pw, s, 32).toString('hex'); }
@@ -148,7 +275,7 @@ app.use(async (req, res, next) => {
   next();
 });
 const need = (req, res, next) => req.user ? next() : res.redirect('/login?next=' + encodeURIComponent(req.originalUrl));
-const withSeatsLeft = (db, r) => ({ ...r, left: r.seats - db.bookings.filter(b => b.rideId === r.id && ['pending', 'confirmed', 'in_progress'].includes(b.status)).reduce((a, b) => a + b.seats, 0), driver: db.users.find(u => u.id === r.driverId) });
+const withSeatsLeft = (db, r) => ({ ...r, left: r.seats - db.bookings.filter(b => b.rideId === r.id && ['pending', 'driver_payment_pending', 'confirmed', 'in_progress'].includes(b.status)).reduce((a, b) => a + b.seats, 0), driver: db.users.find(u => u.id === r.driverId) });
 function departureTime(ride) {
   const timestamp = new Date(`${ride.date}T${ride.time}:00+05:30`).getTime();
   return Number.isFinite(timestamp) ? timestamp : 0;
@@ -164,7 +291,7 @@ function getActiveRide(db, userId) {
 }
 function getBookingBlocker(db, userId, exceptBookingId = null) {
   return db.bookings.find(b => b.userId === userId && b.id !== exceptBookingId &&
-    ['pending', 'confirmed', 'in_progress'].includes(b.status)) || null;
+    ['pending', 'driver_payment_pending', 'confirmed', 'in_progress'].includes(b.status)) || null;
 }
 function profilePhotoUrl(profile) {
   if (!profile || !profile.photo) return null;
@@ -239,29 +366,138 @@ app.post('/ride/:id/book', need, async (req, res) => {
   const n = Number(req.body.seats); const left = withSeatsLeft(req.db, r).left;
   if (!Number.isInteger(n) || n < 1) return res.redirect(`/ride/${r.id}?error=Choose a valid number of seats`);
   if (n > left) return res.redirect(`/ride/${r.id}?error=Only ${left} seat(s) left`);
-  const total = r.price * n;
-  req.db.bookings.push({ id: uid('b'), rideId: r.id, userId: req.user.id, seats: n, total, status: 'pending', createdAt: Date.now() });
-  await save(req.db); res.redirect('/my-rides');
+  if (!razorpayReady()) return res.redirect(`/ride/${r.id}?error=Online payments are not configured yet`);
+
+  const total = Math.round(Number(r.price) * n * 100) / 100;
+  const advancePaise = Math.round(total * 10);
+  try {
+    const paymentId = uid('p');
+    const order = await createRazorpayOrder(advancePaise, paymentId, { type: 'passenger_advance', rideId: r.id, userId: req.user.id });
+    const paymentRecord = {
+      id: paymentId, role: 'passenger', userId: req.user.id, rideId: r.id, seats: n,
+      rideTotal: total, amountPaise: advancePaise, amountRupees: advancePaise / 100,
+      orderId: order.id, status: 'created', createdAt: Date.now()
+    };
+    req.db.payments.push(paymentRecord);
+    await save(req.db);
+    return renderPaymentPage(res, req, paymentRecord, order, '10% booking advance for your ride', `/ride/${r.id}`);
+  } catch (error) {
+    console.error('Passenger payment order failed:', error.message);
+    return res.redirect(`/ride/${r.id}?error=${encodeURIComponent(error.message)}`);
+  }
+});
+
+app.post('/payment/verify', need, async (req, res) => {
+  const { razorpay_order_id: orderId, razorpay_payment_id: paymentId, razorpay_signature: signature } = req.body;
+  const paymentRecord = (req.db.payments || []).find(p => p.orderId === orderId && p.userId === req.user.id);
+  if (!paymentRecord) return res.status(404).json({ ok: false, message: 'Payment order not found.' });
+  if (!verifyRazorpaySignature(paymentRecord.orderId, paymentId, signature))
+    return res.status(400).json({ ok: false, message: 'Payment signature verification failed.' });
+  try {
+    const paymentEntity = await razorpayRequest(`payments/${encodeURIComponent(paymentId)}`);
+    const result = await processCapturedPayment(req.db, paymentRecord, paymentEntity);
+    await save(req.db);
+    return res.json(result);
+  } catch (error) {
+    console.error('Payment verification failed:', error.message);
+    return res.status(400).json({ ok: false, message: error.message || 'Unable to verify payment.' });
+  }
+});
+
+app.post('/razorpay/webhook', express.raw({ type: 'application/json' }), async (req, res) => {
+  const secret = process.env.RAZORPAY_WEBHOOK_SECRET;
+  const signature = req.headers['x-razorpay-signature'];
+  if (!secret || !Buffer.isBuffer(req.body) || !signature) return res.sendStatus(400);
+  const expected = crypto.createHmac('sha256', secret).update(req.body).digest();
+  let supplied;
+  try { supplied = Buffer.from(signature, 'hex'); } catch (_) { return res.sendStatus(400); }
+  if (supplied.length !== expected.length || !crypto.timingSafeEqual(supplied, expected)) return res.sendStatus(400);
+  try {
+    const event = JSON.parse(req.body.toString('utf8'));
+    if (event.event === 'payment.captured') {
+      const entity = event.payload?.payment?.entity;
+      const paymentRecord = entity && (req.db.payments || []).find(p => p.orderId === entity.order_id);
+      if (paymentRecord) {
+        await processCapturedPayment(req.db, paymentRecord, entity);
+        await save(req.db);
+      }
+    } else if (event.event === 'refund.processed') {
+      const entity = event.payload?.refund?.entity;
+      const paymentRecord = entity && (req.db.payments || []).find(p => p.paymentId === entity.payment_id);
+      if (paymentRecord) {
+        paymentRecord.status = 'refunded'; paymentRecord.refundStatus = 'processed'; paymentRecord.refundId = entity.id;
+        const booking = paymentRecord.bookingId && req.db.bookings.find(b => b.id === paymentRecord.bookingId);
+        if (booking && paymentRecord.role === 'passenger') booking.refundStatus = 'refunded';
+        await save(req.db);
+      }
+    }
+    return res.sendStatus(200);
+  } catch (error) {
+    console.error('Razorpay webhook processing failed:', error.message);
+    return res.sendStatus(500);
+  }
 });
 
 app.post('/booking/:id/cancel', need, async (req, res) => {
   const b = req.db.bookings.find(x => x.id === req.params.id && x.userId === req.user.id);
-  if (b && ['pending', 'confirmed'].includes(b.status)) { b.status = 'cancelled'; b.cancelledAt = Date.now(); await save(req.db); }
+  if (b && ['pending', 'driver_payment_pending', 'confirmed'].includes(b.status)) {
+    const wasUnconfirmed = ['pending', 'driver_payment_pending'].includes(b.status);
+    b.status = 'cancelled'; b.cancelledAt = Date.now();
+    if (wasUnconfirmed) await refundPassengerAdvance(req.db, b, 'Passenger cancelled before booking confirmation');
+    await save(req.db);
+  }
   res.redirect('/my-rides');
 });
 
 app.post('/booking/:id/:action(accept|decline)', need, async (req, res) => {
   const b = req.db.bookings.find(x => x.id === req.params.id); const r = b && req.db.rides.find(x => x.id === b.rideId);
-  if (b && r && r.driverId === req.user.id && b.status === 'pending') {
-    if (req.params.action === 'accept') {
-      const passengerActive = getBookingBlocker(req.db, b.userId, b.id);
-      const driverActive = getActiveRide(req.db, req.user.id);
-      const occupied = req.db.bookings.filter(x => x.rideId === r.id && x.id !== b.id && ['pending', 'confirmed', 'in_progress'].includes(x.status)).reduce((sum, x) => sum + x.seats, 0);
-      if (departureTime(r) <= Date.now()) { b.status = 'declined'; b.declineReason = 'Ride has already departed'; }
-      else if (passengerActive || driverActive) { b.status = 'declined'; b.declineReason = 'A rider is currently on another ride'; }
-      else if (occupied + b.seats > r.seats) { b.status = 'declined'; b.declineReason = 'No seats left'; }
-      else b.status = 'confirmed';
-    } else b.status = 'declined';
+  if (!b || !r || r.driverId !== req.user.id) return res.redirect('/my-rides');
+
+  if (req.params.action === 'decline' && ['pending', 'driver_payment_pending'].includes(b.status)) {
+    b.status = 'declined'; b.declineReason = 'Driver declined the booking'; b.declinedAt = Date.now();
+    await refundPassengerAdvance(req.db, b, 'Driver declined the booking');
+    await save(req.db);
+    return res.redirect('/my-rides');
+  }
+
+  if (req.params.action === 'accept' && b.passengerPaymentStatus === 'paid' && ['pending', 'driver_payment_pending'].includes(b.status)) {
+    const passengerActive = getBookingBlocker(req.db, b.userId, b.id);
+    const driverActive = getActiveRide(req.db, req.user.id);
+    const occupied = req.db.bookings.filter(x => x.rideId === r.id && x.id !== b.id && ['pending', 'driver_payment_pending', 'confirmed', 'in_progress'].includes(x.status)).reduce((sum, x) => sum + x.seats, 0);
+    if (departureTime(r) <= Date.now() || passengerActive || driverActive || occupied + b.seats > r.seats) {
+      b.status = 'declined'; b.declineReason = 'Ride is no longer available';
+      await refundPassengerAdvance(req.db, b, 'Ride is no longer available');
+      await save(req.db);
+      return res.redirect('/my-rides');
+    }
+    if (!razorpayReady()) return res.redirect('/my-rides?payment=not-configured');
+    try {
+      const amountPaise = Math.round(Number(b.total) * 10);
+      const paymentId = uid('p');
+      const order = await createRazorpayOrder(amountPaise, paymentId, { type: 'driver_commission', bookingId: b.id, driverId: req.user.id });
+      const paymentRecord = {
+        id: paymentId, role: 'driver', userId: req.user.id, bookingId: b.id, rideId: r.id,
+        amountPaise, amountRupees: amountPaise / 100, orderId: order.id, status: 'created', createdAt: Date.now()
+      };
+      req.db.payments.push(paymentRecord);
+      b.status = 'driver_payment_pending'; b.driverPaymentStatus = 'pending'; b.driverPaymentRecordId = paymentId; b.driverPaymentStartedAt = Date.now();
+      await save(req.db);
+      return renderPaymentPage(res, req, paymentRecord, order, '10% driver commission for accepting this booking', '/my-rides');
+    } catch (error) {
+      console.error('Driver commission order failed:', error.message);
+      return res.redirect('/my-rides?payment=failed');
+    }
+  }
+
+  // Preserve the original acceptance flow for bookings created before payment was added.
+  if (req.params.action === 'accept' && b.status === 'pending' && !b.passengerPaymentStatus) {
+    const passengerActive = getBookingBlocker(req.db, b.userId, b.id);
+    const driverActive = getActiveRide(req.db, req.user.id);
+    const occupied = req.db.bookings.filter(x => x.rideId === r.id && x.id !== b.id && ['pending', 'driver_payment_pending', 'confirmed', 'in_progress'].includes(x.status)).reduce((sum, x) => sum + x.seats, 0);
+    if (departureTime(r) <= Date.now()) { b.status = 'declined'; b.declineReason = 'Ride has already departed'; }
+    else if (passengerActive || driverActive) { b.status = 'declined'; b.declineReason = 'A rider is currently on another ride'; }
+    else if (occupied + b.seats > r.seats) { b.status = 'declined'; b.declineReason = 'No seats left'; }
+    else b.status = 'confirmed';
     await save(req.db);
   }
   res.redirect('/my-rides');
@@ -275,9 +511,10 @@ app.post('/ride/:id/start', need, async (req, res) => {
       ride.status = 'in_progress';
       ride.startedAt = Date.now();
       confirmed.forEach(b => { b.status = 'in_progress'; });
-      req.db.bookings.filter(b => b.rideId === ride.id && b.status === 'pending').forEach(b => {
-        b.status = 'declined'; b.declineReason = 'Ride has started';
-      });
+      for (const booking of req.db.bookings.filter(b => b.rideId === ride.id && ['pending', 'driver_payment_pending'].includes(b.status))) {
+        booking.status = 'declined'; booking.declineReason = 'Ride has started';
+        await refundPassengerAdvance(req.db, booking, 'Ride has started before booking confirmation');
+      }
       await save(req.db);
     }
   }
@@ -325,30 +562,30 @@ app.get('/my-rides/updates', need, (req, res) => {
   const db = req.db;
   const booked = db.bookings.filter(b => b.userId === req.user.id).map(b => ({ id: b.id, status: b.status }));
   const offeredRideIds = new Set(db.rides.filter(r => r.driverId === req.user.id).map(r => r.id));
-  const requests = db.bookings.filter(b => offeredRideIds.has(b.rideId)).map(b => {
+  const requests = db.bookings.filter(b => offeredRideIds.has(b.rideId) && (!b.passengerPaymentStatus || b.passengerPaymentStatus === 'paid')).map(b => {
     const passenger = db.users.find(u => u.id === b.userId);
-    return { id: b.id, rideId: b.rideId, status: b.status, seats: b.seats, passenger: passenger ? {
+    return { id: b.id, rideId: b.rideId, status: b.status, seats: b.seats, total: b.total, passengerAdvance: b.passengerAdvance, driverCommission: b.driverCommission, passenger: passenger ? {
       id: passenger.id, name: passenger.name, email: passenger.email, phone: passenger.phone, photo: profilePhotoUrl(passenger)
     } : { name: 'Passenger' } };
   });
-  const pendingRequestCount = requests.filter(request => request.status === 'pending').length;
+  const pendingRequestCount = requests.filter(request => ['pending', 'driver_payment_pending'].includes(request.status)).length;
   res.json({ booked, requests, pendingRequestCount });
 });
 
 app.get('/my-rides', need, (req, res) => {
   const db = req.db;
-  const currentStatuses = ['pending', 'confirmed', 'in_progress'];
+  const currentStatuses = ['pending', 'driver_payment_pending', 'confirmed', 'in_progress'];
   const booked = db.bookings.filter(b => b.userId === req.user.id && currentStatuses.includes(b.status)).map(b => ({ ...b, ride: withSeatsLeft(db, db.rides.find(r => r.id === b.rideId)) })).reverse();
   const offered = db.rides.filter(r => r.driverId === req.user.id).map(r => ({ ...withSeatsLeft(db, r),
-    requests: db.bookings.filter(b => b.rideId === r.id && currentStatuses.includes(b.status)).map(b => ({ ...b, passenger: db.users.find(u => u.id === b.userId) })) }))
+    requests: db.bookings.filter(b => b.rideId === r.id && currentStatuses.includes(b.status) && (!b.passengerPaymentStatus || b.passengerPaymentStatus === 'paid')).map(b => ({ ...b, passenger: db.users.find(u => u.id === b.userId) })) }))
     .filter(r => r.status !== 'completed' || r.requests.length);
-  const pendingRequestCount = db.bookings.filter(b => b.status === 'pending' && db.rides.some(r => r.id === b.rideId && r.driverId === req.user.id)).length;
+  const pendingRequestCount = db.bookings.filter(b => ['pending', 'driver_payment_pending'].includes(b.status) && (!b.passengerPaymentStatus || b.passengerPaymentStatus === 'paid') && db.rides.some(r => r.id === b.rideId && r.driverId === req.user.id)).length;
   res.render('my-rides', { booked, offered, pendingRequestCount });
 });
 
 app.get('/history', need, (req, res) => {
   const db = req.db;
-  const historyStatuses = ['completed', 'declined', 'cancelled'];
+  const historyStatuses = ['completed', 'declined', 'cancelled', 'expired'];
   const bookings = db.bookings.filter(b => b.userId === req.user.id && historyStatuses.includes(b.status)).map(b => {
     const ride = db.rides.find(r => r.id === b.rideId);
     return ride ? { ...b, ride: withSeatsLeft(db, ride), role: 'Passenger', otherUser: db.users.find(u => u.id === ride.driverId) } : null;

@@ -1,0 +1,64 @@
+<%- include('partials/head') %>
+<section class="wrap narrow" style="max-width:620px;padding-top:48px;padding-bottom:64px">
+  <article class="ride-info-card" style="text-align:center;padding:32px 24px">
+    <span class="section-kicker">SECURE PAYMENT</span>
+    <h1 style="margin:10px 0">Complete your payment</h1>
+    <p style="color:var(--muted,#667085)"><%= description %></p>
+    <div style="font-size:38px;font-weight:800;margin:22px 0">&#8377;<%= (amount / 100).toFixed(2) %></div>
+    <p style="color:var(--muted,#667085);font-size:14px">Payment is processed securely by Razorpay. Your booking will update only after the server verifies the payment.</p>
+    <button class="btn" id="pay-now" type="button" style="margin-top:18px">Pay securely with Razorpay</button>
+    <p id="payment-message" role="status" style="margin-top:16px;font-size:14px"></p>
+    <a href="<%= returnUrl %>" class="btn small ghost" style="margin-top:8px">Back</a>
+  </article>
+</section>
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script>
+(function () {
+  var button = document.getElementById('pay-now');
+  var message = document.getElementById('payment-message');
+  var options = {
+    key: <%- JSON.stringify(keyId) %>,
+    amount: <%- JSON.stringify(amount) %>,
+    currency: 'INR',
+    name: 'NavoNavoCar',
+    description: <%- JSON.stringify(description) %>,
+    order_id: <%- JSON.stringify(orderId) %>,
+    prefill: {
+      name: <%- JSON.stringify(payer.name || '').replace(/</g, '\\u003c') %>,
+      email: <%- JSON.stringify(payer.email || '').replace(/</g, '\\u003c') %>,
+      contact: <%- JSON.stringify(payer.phone || '').replace(/</g, '\\u003c') %>
+    },
+    theme: { color: '#252b62' },
+    handler: function (response) {
+      button.disabled = true;
+      button.textContent = 'Verifying payment...';
+      message.textContent = 'Please wait while we verify your payment.';
+      var body = new URLSearchParams(response);
+      fetch('/payment/verify', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'Accept': 'application/json' },
+        body: body.toString()
+      }).then(function (res) { return res.json().then(function (data) { if (!res.ok || !data.ok) throw new Error(data.message || 'Payment verification failed.'); return data; }); })
+        .then(function (data) { window.location.href = data.redirect || '/my-rides'; })
+        .catch(function (error) {
+          button.disabled = false;
+          button.textContent = 'Pay securely with Razorpay';
+          message.textContent = error.message + ' If money was deducted, please do not pay again until the payment status is checked.';
+        });
+    },
+    modal: {
+      ondismiss: function () { message.textContent = 'Payment was not completed. You can return to your rides and retry.'; }
+    }
+  };
+  button.addEventListener('click', function () {
+    if (!window.Razorpay) { message.textContent = 'Razorpay Checkout could not load. Please refresh and try again.'; return; }
+    var checkout = new Razorpay(options);
+    checkout.on('payment.failed', function (response) {
+      message.textContent = response.error && response.error.description ? response.error.description : 'Payment failed. Please try again.';
+    });
+    checkout.open();
+  });
+})();
+</script>
+<%- include('partials/foot') %>
